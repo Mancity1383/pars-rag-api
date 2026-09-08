@@ -1,0 +1,221 @@
+{
+  "format": "farsnet-seed-synsets-v1",
+  "description": "Curated high-precision Persian seed synsets for SQL & relational queries",
+  "synsets": [
+    {
+      "synset_id": "builtin_synset_avg",
+      "lemmas": [
+        "میانگین",
+        "متوسط",
+        "معدل",
+        "میانگین حسابی",
+        "average",
+        "avg",
+        "mean"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_sum",
+      "lemmas": [
+        "مجموع",
+        "جمع",
+        "جمع کل",
+        "حاصل جمع",
+        "جمعا",
+        "جمعاً",
+        "کل",
+        "sum",
+        "total"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_count",
+      "lemmas": [
+        "تعداد",
+        "تعداد کل",
+        "شمار",
+        "شمارش",
+        "چند تا",
+        "چندتا",
+        "چند مورد",
+        "چه تعداد",
+        "تعدادشان",
+        "count"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_max",
+      "lemmas": [
+        "بیشترین",
+        "بالاترین",
+        "بزرگترین",
+        "بزرگ ترین",
+        "بزرگ‌ترین",
+        "بیشینه",
+        "ماکزیمم",
+        "حداکثری",
+        "highest",
+        "largest",
+        "maximum",
+        "max"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_min",
+      "lemmas": [
+        "کمترین",
+        "پایین ترین",
+        "پایین‌ترین",
+        "کوچکترین",
+        "کوچک ترین",
+        "کوچک‌ترین",
+        "کمینه",
+        "مینیمم",
+        "حداقلی",
+        "lowest",
+        "smallest",
+        "minimum",
+        "min"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_asc",
+      "lemmas": [
+        "صعودی",
+        "افزایشی",
+        "از کم به زیاد",
+        "از کوچک به بزرگ",
+        "از پایین به بالا",
+        "قدیمی به جدید",
+        "ascending",
+        "asc",
+        "increasing",
+        "earliest",
+        "oldest"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_desc",
+      "lemmas": [
+        "نزولی",
+        "کاهشی",
+        "از زیاد به کم",
+        "از بزرگ به کوچک",
+        "از بالا به پایین",
+        "جدید به قدیم",
+        "descending",
+        "desc",
+        "decreasing",
+        "latest",
+        "newest"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_list_cues",
+      "lemmas": [
+        "نمایش",
+        "نشان",
+        "نشان بده",
+        "نمایش بده",
+        "نشون بده",
+        "لیست",
+        "فهرست",
+        "ارائه",
+        "ارائه بده",
+        "ارائه کن",
+        "استخراج",
+        "استخراج کن",
+        "پیدا",
+        "پیدا کن",
+        "بیاور",
+        "بیار",
+        "برگردان",
+        "برگردون",
+        "درآور",
+        "دربیار",
+        "در بیار",
+        "بده",
+        "بگو",
+        "show",
+        "list",
+        "find",
+        "display"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_profile",
+      "lemmas": [
+        "اطلاعات",
+        "اطلاعات کامل",
+        "تمام اطلاعات",
+        "همه اطلاعات",
+        "مشخصات",
+        "مشخصات کامل",
+        "جزئیات",
+        "جزئیات کامل",
+        "شرح کامل",
+        "اطلاعات جامع",
+        "پروفایل",
+        "پروفایل کامل",
+        "رکورد کامل",
+        "details",
+        "profile",
+        "all details",
+        "full details",
+        "record"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_grouping",
+      "lemmas": [
+        "به تفکیک",
+        "تفکیک بر اساس",
+        "گروه بندی بر اساس",
+        "گروه‌بندی بر اساس",
+        "دسته بندی بر اساس",
+        "دسته‌بندی بر اساس",
+        "برای هر",
+        "به ازای هر",
+        "بر اساس",
+        "بر حسب",
+        "بر مبنای",
+        "به تفکیک هر",
+        "group by",
+        "per",
+        "for each"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_difference",
+      "lemmas": [
+        "تفاوت",
+        "اختلاف",
+        "تفاضل",
+        "فرق",
+        "difference",
+        "diff"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_ratio",
+      "lemmas": [
+        "نسبت",
+        "نسبت بین",
+        "سهم",
+        "ratio",
+        "proportion"
+      ]
+    },
+    {
+      "synset_id": "builtin_synset_pct_change",
+      "lemmas": [
+        "درصد تغییر",
+        "درصد تغییرات",
+        "نرخ تغییر",
+        "نرخ رشد",
+        "percent change",
+        "percentage change"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "corpus_manifest": "data/pars_ingest/raw/SOURCE_MANIFEST.csv",
+  "selection_policy": "Purposive parser smoke pilot covering language, acquisition and layout failures; not a locked statistical test set.",
+  "documents": [
+    {
+      "file": "data/pars_ingest/raw/mixed/iran-consulate_journalist-visa-form_fa-en.pdf",
+      "pages": [1],
+      "strata": ["mixed-strong", "form", "table-heavy"]
+    },
+    {
+      "file": "data/pars_ingest/raw/mixed/ifia_ican-registration-form_2026_fa-en.pdf",
+      "pages": [1, 4],
+      "strata": ["mixed-strong", "form", "rtl-ltr-switching"]
+    },
+    {
+      "file": "data/pars_ingest/raw/native-persian/irandoc_information-databases_1996_fa.pdf",
+      "pages": [3, 7],
+      "strata": ["persian", "legacy-font-map", "native-text"]
+    },
+    {
+      "file": "data/pars_ingest/raw/native-english/world-bank_iran-economic-monitor_2017_en.pdf",
+      "pages": [20],
+      "strata": ["english", "two-column", "chart"]
+    },
+    {
+      "file": "data/pars_ingest/raw/multi-column/bolandpayeh_company-profile_fa.pdf",
+      "pages": [3, 63],
+      "strata": ["persian-mixed", "multi-column", "poor-text-encoding"]
+    },
+    {
+      "file": "data/pars_ingest/raw/scanned/ipums_iran-census-instructions_2011_fa.pdf",
+      "pages": [20, 113],
+      "strata": ["persian", "scan-no-ocr", "table"]
+    },
+    {
+      "file": "data/pars_ingest/raw/scanned/iran-data-portal_census-1966_en_scan.pdf",
+      "pages": [20],
+      "strata": ["english", "scan-no-ocr", "noise", "chart"]
+    },
+    {
+      "file": "data/pars_ingest/raw/table-heavy/ipums_iran-census-questionnaire_2011_en.pdf",
+      "pages": [3],
+      "strata": ["english", "landscape", "complex-form", "table-heavy"]
+    },
+    {
+      "file": "data/pars_ingest/raw/table-heavy/undp_pdna-iran-floods_2019_fa.pdf",
+      "pages": [133],
+      "strata": ["persian", "table-heavy", "rtl"]
+    }
+  ]
+}

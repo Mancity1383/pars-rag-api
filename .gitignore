@@ -1,0 +1,126 @@
+# Commit poetry.lock after generating it so installations are reproducible.
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# PyCharm
+.idea/
+
+# VS Code
+.vscode/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+
+# Pyre type checker
+.pyre/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Downloaded caches and benchmark corpora
+/.benchmarks/
+
+# Models are downloaded by scripts/download_models.py or the isolated OCR setup.
+/tooka_local_model/
+/models/*
+!/models/.gitkeep
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# API keys and secrets
+secrets/
+*.pem
+*.key
+
+# Temporary files
+*.tmp
+*.temp
+tmp/
+output/
+*.swp
+*.swo
+*~
+
+# Local or sensitive document corpora. Runtime uploads and evaluation fixtures
+# have their own explicitly scoped directories.
+New_data/
+doc_for_test/
+figures/
+/data/pars_ingest/raw/**/*.pdf
+/data/farsnet/
+/evaluation/datasets/famteb_persian_web/
+/evaluation/annotation/**/pages/
+
+# Runtime documents can contain private customer or company data.
+uploads/
+
+# Locally generated evaluation corpora/results derived from private documents.
+evaluation/datasets/a8cf_*.json
+evaluation/datasets/project_gold_minimum*.json
+evaluation/datasets/doc_for_test_*.json
+evaluation/results/*.json
+evaluation/results-local/
+

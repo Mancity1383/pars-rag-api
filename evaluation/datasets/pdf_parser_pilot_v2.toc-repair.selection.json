@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "selection_policy": "Targeted regression rerun after dense-form TOC fix.",
+  "documents": [
+    {
+      "file": "data/pars_ingest/raw/table-heavy/ipums_iran-census-questionnaire_2011_en.pdf",
+      "pages": [3],
+      "strata": ["english", "landscape", "complex-form", "table-heavy"]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "corpus_manifest": "data/pars_ingest/raw/SOURCE_MANIFEST.csv",
+  "selection_policy": "Locked 40-page evaluation set: all 13 existing human-gold pages plus 27 preselected machine-silver pages. Page identities must remain frozen for confirmatory evaluation.",
+  "label_tiers": {
+    "human_gold": {"pages": 13, "documents": 9},
+    "machine_silver": {"pages": 27, "documents": 5},
+    "machine_silver_detailed": {"pages": 12, "documents": 5}
+  },
+  "documents": [
+    {
+      "file": "data/pars_ingest/raw/mixed/iran-consulate_journalist-visa-form_fa-en.pdf",
+      "pages": [1],
+      "strata": ["human-gold", "mixed-strong", "form", "table-heavy"]
+    },
+    {
+      "file": "data/pars_ingest/raw/mixed/ifia_ican-registration-form_2026_fa-en.pdf",
+      "pages": [1, 4],
+      "strata": ["human-gold", "mixed-strong", "form", "rtl-ltr-switching"]
+    },
+    {
+      "file": "data/pars_ingest/raw/native-persian/irandoc_information-databases_1996_fa.pdf",
+      "pages": [3, 7],
+      "strata": ["human-gold", "persian", "legacy-font-map", "native-text"]
+    },
+    {
+      "file": "data/pars_ingest/raw/native-english/world-bank_iran-economic-monitor_2017_en.pdf",
+      "pages": [20],
+      "strata": ["human-gold", "english", "two-column", "chart"]
+    },
+    {
+      "file": "data/pars_ingest/raw/multi-column/bolandpayeh_company-profile_fa.pdf",
+      "pages": [3, 63],
+      "strata": ["human-gold", "persian-mixed", "multi-column", "poor-text-encoding"]
+    },
+    {
+      "file": "data/pars_ingest/raw/scanned/ipums_iran-census-instructions_2011_fa.pdf",
+      "pages": [20, 113],
+      "strata": ["human-gold", "persian", "scan-no-ocr", "table"]
+    },
+    {
+      "file": "data/pars_ingest/raw/scanned/iran-data-portal_census-1966_en_scan.pdf",
+      "pages": [20],
+      "strata": ["human-gold", "english", "scan-no-ocr", "noise", "chart"]
+    },
+    {
+      "file": "data/pars_ingest/raw/table-heavy/ipums_iran-census-questionnaire_2011_en.pdf",
+      "pages": [3],
+      "strata": ["human-gold", "english", "landscape", "complex-form", "table-heavy"]
+    },
+    {
+      "file": "data/pars_ingest/raw/table-heavy/undp_pdna-iran-floods_2019_fa.pdf",
+      "pages": [133],
+      "strata": ["human-gold", "persian", "table-heavy", "rtl"]
+    },
+    {
+      "file": "data/pars_ingest/raw/scanned/wikimedia_iran-parliament-session-003_fa_scan.pdf",
+      "pages": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "strata": ["machine-silver", "persian", "scan-with-ocr-overlay", "multi-column", "noise"]
+    },
+    {
+      "file": "data/pars_ingest/raw/native-english/undp_iran-country-programme_2023-2027_en.pdf",
+      "pages": [2, 5, 8, 11, 14],
+      "strata": ["machine-silver", "english", "native-text", "structured-report", "table"]
+    },
+    {
+      "file": "data/pars_ingest/raw/mixed/who_post-covid-rehabilitation_2021_fa-en.pdf",
+      "pages": [2, 7, 13, 19, 25],
+      "strata": ["machine-silver", "persian-mixed", "native-text", "icons", "checklist"]
+    },
+    {
+      "file": "data/pars_ingest/raw/native-english/world-bank_id4d-g2p_annual-report-2023_en.pdf",
+      "pages": [5, 25, 45, 70],
+      "strata": ["machine-silver", "english", "native-text", "multi-column", "chart", "table"]
+    },
+    {
+      "file": "data/pars_ingest/raw/table-heavy/sci_iran-statistical-yearbook-1395_financial-intermediation_fa.pdf",
+      "pages": [2, 10, 20, 32],
+      "strata": ["machine-silver", "persian", "native-text", "table-heavy", "multi-level-header"]
+    }
+  ],
+  "detailed_machine_silver_pages": {
+    "data/pars_ingest/raw/scanned/wikimedia_iran-parliament-session-003_fa_scan.pdf": [1, 5, 9],
+    "data/pars_ingest/raw/native-english/undp_iran-country-programme_2023-2027_en.pdf": [11, 14],
+    "data/pars_ingest/raw/mixed/who_post-covid-rehabilitation_2021_fa-en.pdf": [7, 19],
+    "data/pars_ingest/raw/native-english/world-bank_id4d-g2p_annual-report-2023_en.pdf": [25, 45, 70],
+    "data/pars_ingest/raw/table-heavy/sci_iran-statistical-yearbook-1395_financial-intermediation_fa.pdf": [10, 20]
+  }
+}

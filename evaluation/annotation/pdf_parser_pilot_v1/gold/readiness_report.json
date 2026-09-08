@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "status": "ready_for_single_annotator_evaluation",
+  "acceptance_policy": "single_human_annotation_user_accepted",
+  "accepted_slot": "A",
+  "accepted_at": "2026-08-25T19:05:07.453015+00:00",
+  "source": {
+    "path": "D:\\Python\\Rag project\\six-figure-rag-api\\evaluation\\annotation\\pdf_parser_pilot_v1\\double_annotation\\annotator_a.jsonl",
+    "sha256": "242280e25551ee388e593b41e47cebdc7cbd6a278faac4c635b1b376cfd8d23b"
+  },
+  "gold": {
+    "path": "D:\\Python\\Rag project\\six-figure-rag-api\\evaluation\\annotation\\pdf_parser_pilot_v1\\gold\\annotator_a.gold.jsonl",
+    "sha256": "65e0eeaf8452dd6d9becfe01d4370b0121bb42fc3b2e2ea1490838fabf7fc4e2"
+  },
+  "pages": 13,
+  "documents": 9,
+  "reference_characters": 32709,
+  "text_blocks": 177,
+  "tables": 6,
+  "figures": 6,
+  "validation": {
+    "complete_schema_rows": 13,
+    "image_hashes_verified": 13,
+    "failures": 0
+  },
+  "limitations": [
+    "No inter-annotator agreement estimate is available.",
+    "No adjudication was performed because one annotation was explicitly accepted.",
+    "The 13-page purposive pilot is suitable for development diagnostics, not statistical paper claims."
+  ]
+}

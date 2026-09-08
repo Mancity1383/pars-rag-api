@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "dataset_id": "pars-ingest-test-v1-ai-reviewed-27",
+  "label_tier": "ai_reviewed_silver",
+  "pages": 27,
+  "documents": 5,
+  "complete_detailed_pages": 27,
+  "human_reviewed": false,
+  "parser_prediction_used_as_reference": false,
+  "generated_at": "2026-09-06T08:36:58.429582+00:00",
+  "files": {
+    "ai_reviewed.detailed.jsonl": "429b630c97bfeeea8d0260ba5c42a8983618793ce0dfd590de535d890eb24868",
+    "ai_reviewed.page_labels.jsonl": "8d53b776858963c5bc3a34a6aea4b3c7924b89d7edac736d749820f81c1283dc"
+  },
+  "usage_policy": {
+    "allowed": [
+      "development evaluation",
+      "weak supervision",
+      "error analysis",
+      "secondary AI-reviewed results with disclosure"
+    ],
+    "not_allowed": [
+      "claiming human ground truth",
+      "undisclosed confirmatory gold"
+    ]
+  }
+}

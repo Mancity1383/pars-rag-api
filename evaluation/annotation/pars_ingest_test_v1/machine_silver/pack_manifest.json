@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "selection_manifest": "evaluation/datasets/pars_ingest_test_v1_new27.selection.json",
+  "pilot_jsonl": null,
+  "pages": 27,
+  "documents": 5,
+  "render_dpi": 150,
+  "annotation_file": "annotation_template.jsonl",
+  "blinding": "Parser identities and outputs are intentionally omitted from the annotation view. machine_prefill_not_gold is convenience text only."
+}

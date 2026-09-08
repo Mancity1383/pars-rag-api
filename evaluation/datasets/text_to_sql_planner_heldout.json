@@ -1,0 +1,150 @@
+[
+  {
+    "id": "retail-en-01", "language": "en", "domain": "retail",
+    "query": "What is the total net revenue?",
+    "schema": [{"name": "net revenue", "type": "number", "samples": ["1250.5"]}, {"name": "store", "type": "text", "samples": ["North"]}],
+    "expected": {"intent": "aggregate", "metrics": [["sum", "net revenue"]]}
+  },
+  {
+    "id": "retail-fa-02", "language": "fa", "domain": "retail",
+    "query": "میانگین مبلغ خالص برای هر شعبه چقدر است؟",
+    "schema": [{"name": "مبلغ خالص", "type": "number", "samples": ["۱۲۵۰"]}, {"name": "شعبه", "type": "text", "samples": ["مرکزی"]}],
+    "expected": {"intent": "aggregate", "metrics": [["avg", "مبلغ خالص"]], "group_by": ["شعبه"]}
+  },
+  {
+    "id": "energy-en-03", "language": "en", "domain": "energy",
+    "query": "Show the 7 sites with the highest peak load",
+    "schema": [{"name": "site id", "type": "text", "samples": ["S-11"], "uniqueness": 1.0}, {"name": "peak load", "type": "number", "samples": ["48.2"]}],
+    "expected": {"intent": "list", "order_by": [["peak load", "desc"]], "limit": 7}
+  },
+  {
+    "id": "energy-fa-04", "language": "fa", "domain": "energy",
+    "query": "ردیف‌هایی را نشان بده که مصرف بیشتر از ۱۵۰ و کمتر از ۳۰۰ است",
+    "schema": [{"name": "شناسه کنتور", "type": "text", "samples": ["M-9"]}, {"name": "مصرف", "type": "number", "samples": ["۲۲۰"]}],
+    "expected": {"intent": "comparison", "filters": [["مصرف", "gt", 150, null], ["مصرف", "lt", 300, null]]}
+  },
+  {
+    "id": "health-en-05", "language": "en", "domain": "health",
+    "query": "Count distinct patient ids by clinic",
+    "schema": [{"name": "patient id", "type": "text", "samples": ["P-1"]}, {"name": "clinic", "type": "text", "samples": ["West"]}],
+    "expected": {"intent": "aggregate", "metrics": [["count_distinct", "patient id"]], "group_by": ["clinic"]}
+  },
+  {
+    "id": "health-fa-06", "language": "fa", "domain": "health",
+    "query": "تعداد ویزیت‌ها برای هر پزشک را نشان بده و فقط پزشکانی که بیشتر از ۱۰ ویزیت دارند",
+    "schema": [{"name": "پزشک", "type": "text", "samples": ["دکتر رضایی"]}, {"name": "ویزیت", "type": "text", "samples": ["V-11"]}],
+    "expected": {"intent": "aggregate", "metrics": [["count", null]], "group_by": ["پزشک"], "having": [["result", "gt", 10.0, null]]}
+  },
+  {
+    "id": "logistics-en-07", "language": "en", "domain": "logistics",
+    "query": "List unique destination ports",
+    "schema": [{"name": "shipment code", "type": "text", "samples": ["X1"]}, {"name": "destination port", "type": "text", "samples": ["Bushehr"]}],
+    "expected": {"intent": "list", "select_columns": ["destination port"], "distinct": true}
+  },
+  {
+    "id": "logistics-fa-08", "language": "fa", "domain": "logistics",
+    "query": "پنج محموله با کمترین زمان تحویل را پیدا کن",
+    "schema": [{"name": "کد محموله", "type": "text", "samples": ["SH-1"]}, {"name": "زمان تحویل", "type": "number", "samples": ["۴"]}],
+    "expected": {"intent": "list", "order_by": [["زمان تحویل", "asc"]], "limit": 5}
+  },
+  {
+    "id": "education-en-09", "language": "en", "domain": "education",
+    "query": "Average final score for course Physics",
+    "schema": [{"name": "course", "type": "text", "samples": ["Physics", "History"]}, {"name": "final score", "type": "number", "samples": ["88"]}],
+    "expected": {"intent": "aggregate", "metrics": [["avg", "final score"]], "filters": [["course", "eq", "physics", null]]}
+  },
+  {
+    "id": "education-fa-10", "language": "fa", "domain": "education",
+    "query": "بیشترین نمره نهایی در هر کلاس چیست؟",
+    "schema": [{"name": "کلاس", "type": "text", "samples": ["الف"]}, {"name": "نمره نهایی", "type": "number", "samples": ["۱۹"]}],
+    "expected": {"intent": "aggregate", "metrics": [["max", "نمره نهایی"]], "group_by": ["کلاس"]}
+  },
+  {
+    "id": "hr-en-11", "language": "en", "domain": "hr",
+    "query": "How many employees are in each department?",
+    "schema": [{"name": "employee number", "type": "text", "samples": ["E-2"]}, {"name": "department", "type": "text", "samples": ["Finance"]}],
+    "expected": {"intent": "aggregate", "metrics": [["count", null]], "group_by": ["department"]}
+  },
+  {
+    "id": "hr-fa-12", "language": "fa", "domain": "hr",
+    "query": "کارمندانی با حقوق بین ۵۰ و ۸۰ میلیون را نشان بده",
+    "schema": [{"name": "نام کارمند", "type": "text", "samples": ["علی"]}, {"name": "حقوق", "type": "number", "samples": ["۶۵"]}],
+    "expected": {"intent": "comparison", "filters": [["حقوق", "between", 50, 80]]}
+  },
+  {
+    "id": "quality-en-13", "language": "en", "domain": "manufacturing",
+    "query": "Return rows where defect rate is at least 2.5%",
+    "schema": [{"name": "batch", "type": "text", "samples": ["B1"]}, {"name": "defect rate", "type": "percentage", "samples": ["2.5%"]}],
+    "expected": {"intent": "comparison", "filters": [["defect rate", "gte", "2.5%", null]]}
+  },
+  {
+    "id": "quality-fa-14", "language": "fa", "domain": "manufacturing",
+    "query": "میانگین درصد ضایعات برای هر خط تولید چقدر است؟",
+    "schema": [{"name": "خط تولید", "type": "text", "samples": ["خط یک"]}, {"name": "درصد ضایعات", "type": "percentage", "samples": ["۳٪"]}],
+    "expected": {"intent": "aggregate", "metrics": [["avg", "درصد ضایعات"]], "group_by": ["خط تولید"]}
+  },
+  {
+    "id": "finance-en-15", "language": "en", "domain": "finance",
+    "query": "Show transactions dated between 2026/01/01 and 2026/03/31",
+    "schema": [{"name": "transaction date", "type": "date", "samples": ["2026/02/01"]}, {"name": "amount", "type": "number", "samples": ["900"]}],
+    "expected": {"intent": "comparison", "filters": [["transaction date", "between", "2026/01/01", "2026/03/31"]]}
+  },
+  {
+    "id": "finance-fa-16", "language": "fa", "domain": "finance",
+    "query": "جمع مبلغ برای هر مرکز هزینه را نزولی مرتب کن",
+    "schema": [{"name": "مرکز هزینه", "type": "text", "samples": ["عملیات"]}, {"name": "مبلغ", "type": "number", "samples": ["۱۲۰۰"]}],
+    "expected": {"intent": "aggregate", "metrics": [["sum", "مبلغ"]], "group_by": ["مرکز هزینه"], "order_by": [["result", "desc"]]}
+  },
+  {
+    "id": "telecom-en-17", "language": "en", "domain": "telecom",
+    "query": "Show records where status is Active and latency is greater than 80",
+    "schema": [{"name": "status", "type": "text", "samples": ["Active", "Inactive"]}, {"name": "latency", "type": "number", "samples": ["95"]}],
+    "expected": {"intent": "comparison", "filters": [["latency", "gt", 80, null], ["status", "eq", "active", null]]}
+  },
+  {
+    "id": "telecom-fa-18", "language": "fa", "domain": "telecom",
+    "query": "کمترین تاخیر برای هر نوع شبکه چیست؟",
+    "schema": [{"name": "نوع شبکه", "type": "text", "samples": ["5G"]}, {"name": "تاخیر", "type": "number", "samples": ["۱۲"]}],
+    "expected": {"intent": "aggregate", "metrics": [["min", "تاخیر"]], "group_by": ["نوع شبکه"]}
+  },
+  {
+    "id": "agri-en-19", "language": "en", "domain": "agriculture",
+    "query": "Top 3 crops by average yield",
+    "schema": [{"name": "crop", "type": "text", "samples": ["Wheat"]}, {"name": "yield", "type": "number", "samples": ["4.2"]}],
+    "expected": {"intent": "aggregate", "metrics": [["avg", "yield"]], "group_by": ["crop"], "order_by": [["result", "desc"]], "limit": 3}
+  },
+  {
+    "id": "agri-fa-20", "language": "fa", "domain": "agriculture",
+    "query": "مزارعی که مساحت کمتر یا مساوی ۲۰ هکتار دارند را نشان بده",
+    "schema": [{"name": "نام مزرعه", "type": "text", "samples": ["سبز"]}, {"name": "مساحت", "type": "number", "samples": ["۱۵"]}],
+    "expected": {"intent": "comparison", "filters": [["مساحت", "lte", 20, null]]}
+  },
+  {
+    "id": "mixed-en-21", "language": "mixed", "domain": "operations",
+    "query": "برای site A-17 میانگین downtime را حساب کن",
+    "schema": [{"name": "site", "type": "text", "samples": ["A-17", "B-2"]}, {"name": "downtime", "type": "number", "samples": ["3.5"]}],
+    "expected": {"intent": "aggregate", "metrics": [["avg", "downtime"]], "filters": [["site", "eq", "a-17", null]]}
+  },
+  {
+    "id": "source-en-22", "language": "en", "domain": "inventory",
+    "query": "Sum quantity in warehouse.xlsx Stock sheet",
+    "schema": [{"name": "sku", "type": "text", "samples": ["K-1"]}, {"name": "quantity", "type": "number", "samples": ["12"]}],
+    "sources": [{"key": "inventory_source", "filename": "warehouse.xlsx", "sheet": "Stock", "columns": ["sku", "quantity"]}, {"key": "archive_source", "filename": "archive.xlsx", "sheet": "Old", "columns": ["sku", "quantity"]}],
+    "expected": {"intent": "aggregate", "metrics": [["sum", "quantity"]], "source_keys": ["inventory_source"]}
+  },
+  {
+    "id": "source-fa-23", "language": "fa", "domain": "inventory",
+    "query": "تعداد کل را در همه فایل‌ها محاسبه کن",
+    "schema": [{"name": "کالا", "type": "text", "samples": ["X"]}, {"name": "تعداد", "type": "number", "samples": ["۹"]}],
+    "sources": [{"key": "s1", "filename": "a.xlsx", "columns": ["کالا", "تعداد"]}, {"key": "s2", "filename": "b.xlsx", "columns": ["کالا", "تعداد"]}],
+    "expected": {"intent": "aggregate", "metrics": [["sum", "تعداد"]], "combine_sources": true}
+  },
+  {
+    "id": "join-en-24", "language": "en", "domain": "commerce",
+    "query": "Using products.xlsx and orders.xlsx, total order amount by product category",
+    "schema": [{"name": "product id", "type": "text", "samples": ["P1"], "uniqueness": 1.0}, {"name": "category", "type": "text", "samples": ["Tools"]}, {"name": "order amount", "type": "number", "samples": ["45"]}],
+    "sources": [{"key": "products", "filename": "products.xlsx", "sheet": "Products", "columns": ["product id", "category"]}, {"key": "orders", "filename": "orders.xlsx", "sheet": "Orders", "columns": ["product id", "order amount"]}],
+    "relationships": [{"id": "products_orders_product_id", "left_source": "products", "right_source": "orders", "left_keys": ["product id"], "right_keys": ["product id"], "cardinality": "1:N", "fanout_policy": "safe"}],
+    "expected": {"intent": "aggregate", "metrics": [["sum", "order amount"]], "group_by": ["category"], "joins": [["products_orders_product_id", "inner"]]}
+  }
+]

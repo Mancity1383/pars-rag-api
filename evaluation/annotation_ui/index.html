@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ParsIngest Gold Annotation</title>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand-block">
+        <div class="brand-mark">P</div>
+        <div>
+          <h1>ParsIngest Gold Annotation</h1>
+          <p>برچسب‌گذاری مستقل و blinded صفحات PDF</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="slot-badge" class="slot-badge">Annotator -</span>
+        <span id="save-state" class="save-state">آماده</span>
+        <button id="validate-all" class="button secondary">اعتبارسنجی همه</button>
+        <a class="button secondary" href="/api/export">دریافت JSONL</a>
+        <button id="save" class="button primary">ذخیره <kbd>Ctrl+S</kbd></button>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="progress-card">
+          <div class="progress-row">
+            <strong>پیشرفت</strong>
+            <span id="progress-text">۰ از ۰</span>
+          </div>
+          <div class="progress-track"><div id="progress-fill"></div></div>
+        </div>
+        <div class="sidebar-tools">
+          <input id="task-search" type="search" placeholder="جست‌وجوی صفحه یا فایل">
+          <select id="status-filter" aria-label="فیلتر وضعیت">
+            <option value="all">همه وضعیت‌ها</option>
+            <option value="unannotated">شروع‌نشده</option>
+            <option value="in_progress">در حال انجام</option>
+            <option value="complete">تکمیل‌شده</option>
+          </select>
+        </div>
+        <nav id="task-list" class="task-list" aria-label="صفحات annotation"></nav>
+      </aside>
+
+      <main class="workspace">
+        <section class="viewer-panel">
+          <div class="viewer-toolbar">
+            <div>
+              <strong id="page-title">یک صفحه را انتخاب کنید</strong>
+              <span id="page-subtitle"></span>
+            </div>
+            <div class="viewer-actions">
+              <button id="previous-task" class="icon-button" title="صفحه قبلی">→</button>
+              <button id="next-task" class="icon-button" title="صفحه بعدی">←</button>
+              <button id="zoom-out" class="icon-button" title="کوچک‌نمایی">−</button>
+              <span id="zoom-label">100%</span>
+              <button id="zoom-in" class="icon-button" title="بزرگ‌نمایی">+</button>
+              <button id="fit-image" class="icon-button wide" title="نمایش کامل">اندازه مناسب</button>
+            </div>
+          </div>
+          <div id="draw-banner" class="draw-banner hidden">
+            با ماوس روی تصویر کادر بکشید. برای لغو کلید Escape را بزنید.
+          </div>
+          <div id="image-scroll" class="image-scroll">
+            <div id="image-stage" class="image-stage">
+              <img id="page-image" alt="صفحه PDF انتخاب‌شده">
+              <svg id="bbox-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-label="ناحیه رسم bounding box"></svg>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i class="legend-box block-color"></i>Block متن</span>
+            <span><i class="legend-box table-color"></i>جدول</span>
+            <span><i class="legend-box figure-color"></i>Figure</span>
+          </div>
+        </section>
+
+        <aside class="inspector">
+          <div id="error-box" class="message error hidden"></div>
+          <div id="success-box" class="message success hidden"></div>
+
+          <section class="panel-section status-section">
+            <label>وضعیت صفحه
+              <select id="gold-status">
+                <option value="unannotated">شروع‌نشده</option>
+                <option value="in_progress">در حال انجام</option>
+                <option value="complete">تکمیل‌شده</option>
+              </select>
+            </label>
+            <label>شناسه annotator
+              <input id="annotator-id" type="text" placeholder="مثلاً annotator-a01">
+            </label>
+          </section>
+
+          <details open>
+            <summary>۱. ویژگی‌های صفحه</summary>
+            <div class="detail-body form-grid">
+              <label>زبان<select id="page-language"></select></label>
+              <label>نوع PDF<select id="page-acquisition"></select></label>
+              <label>خوانایی<select id="page-legibility"></select></label>
+              <fieldset class="full-width">
+                <legend>ویژگی‌های layout</legend>
+                <div id="layout-flags" class="checkbox-grid"></div>
+              </fieldset>
+            </div>
+          </details>
+
+          <details open>
+            <summary>۲. متن مرجع صفحه</summary>
+            <div class="detail-body">
+              <p class="hint">متن را با ترتیب معنایی صحیح وارد کنید؛ فاصله‌های تزئینی لازم نیست.</p>
+              <textarea id="reference-text" class="large-textarea" rows="10" dir="auto" placeholder="رونویسی کامل متن قابل مشاهده..."></textarea>
+              <div class="counter"><span id="reference-count">۰</span> نویسه</div>
+            </div>
+          </details>
+
+          <details open>
+            <summary>۳. Blockها و ترتیب خواندن <span id="block-count" class="count-pill">۰</span></summary>
+            <div class="detail-body">
+              <button id="draw-block" class="button primary full-width">＋ رسم block متن روی تصویر <kbd>D</kbd></button>
+              <p class="hint">ترتیب کارت‌ها همان reading order است. با دکمه‌های بالا/پایین اصلاحش کنید.</p>
+              <div id="block-list" class="structure-list"></div>
+            </div>
+          </details>
+
+          <details>
+            <summary>۴. جدول‌ها <span id="table-count" class="count-pill">۰</span></summary>
+            <div class="detail-body">
+              <button id="add-table" class="button secondary full-width">＋ افزودن و رسم جدول</button>
+              <div id="table-list" class="structure-list"></div>
+            </div>
+          </details>
+
+          <details>
+            <summary>۵. Figure و caption <span id="figure-count" class="count-pill">۰</span></summary>
+            <div class="detail-body">
+              <button id="add-figure" class="button secondary full-width">＋ افزودن و رسم Figure</button>
+              <div id="figure-list" class="structure-list"></div>
+            </div>
+          </details>
+
+          <details>
+            <summary>۶. کنترل کیفیت و یادداشت</summary>
+            <div class="detail-body">
+              <label>Quality flags
+                <input id="quality-flags" type="text" dir="ltr" placeholder="illegible_region, clipped_text">
+              </label>
+              <label>یادداشت annotator
+                <textarea id="annotation-notes" rows="4" dir="auto"></textarea>
+              </label>
+            </div>
+          </details>
+
+          <div class="bottom-actions">
+            <button id="save-bottom" class="button primary">ذخیره این صفحه</button>
+            <button id="save-next" class="button success">ذخیره و صفحه بعد</button>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <dialog id="help-dialog">
+      <h2>راهنمای سریع</h2>
+      <ol>
+        <li>ویژگی‌های صفحه و متن مرجع را تکمیل کنید.</li>
+        <li>«رسم block» را بزنید و با ماوس روی تصویر کادر بکشید.</li>
+        <li>نوع و متن block را در کارت آن وارد و ترتیب کارت‌ها را اصلاح کنید.</li>
+        <li>جدول و figure را با ابزارهای جداگانه ثبت کنید.</li>
+        <li>در پایان وضعیت را complete کنید و ذخیره بزنید.</li>
+      </ol>
+      <p>فایل طرف مقابل و machine draft را باز نکنید. هر ذخیره backup دارد.</p>
+      <button id="close-help" class="button primary">متوجه شدم</button>
+    </dialog>
+    <button id="open-help" class="floating-help" title="راهنما">؟</button>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

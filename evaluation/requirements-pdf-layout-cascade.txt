@@ -1,0 +1,9 @@
+# Isolated visual-layout runtime used by paddle_layout_worker.py.
+# Install PaddlePaddle separately for the machine's CPU/CUDA version first.
+paddleocr==3.7.0
+paddlex==3.7.2
+pymupdf>=1.28.0,<2.0.0
+
+# The production API already declares PyMuPDF and Pillow. The visual worker is
+# intentionally isolated because Paddle's dependency constraints can conflict
+# with Torch/Unstructured in the API environment.

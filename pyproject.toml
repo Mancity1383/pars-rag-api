@@ -1,0 +1,157 @@
+[tool.poetry]
+name = "six-figure-rag-api"
+version = "0.1.0"
+description = "Structure-aware Persian-English enterprise document RAG API"
+readme = "README.md"
+package-mode = false
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.13"
+fastapi = ">=0.121.2,<0.122.0"
+starlette = ">=0.40.0,<0.51.0"
+pydantic = ">=2.10.0,<3.0.0"
+uvicorn = ">=0.38.0,<0.39.0"
+python-dotenv = ">=1.2.1,<2.0.0"
+celery = ">=5.5.3,<6.0.0"
+langchain-core = "1.0.7"
+langchain-openai = "1.0.3"
+httpx = ">=0.27.0,<1.0.0"
+huggingface-hub = ">=0.34.0,<1.0.0"
+python-multipart = ">=0.0.20,<1.0.0"
+unstructured = {version = "0.18.11", extras = ["all-docs"]}
+sentence-transformers = "5.1.2"
+transformers = ">=4.55.0,<6.0.0"
+torch = "2.13.0"
+pypdf = ">=6.0.0,<7.0.0"
+pymupdf = ">=1.28.0,<2.0.0"
+pymupdf4llm = ">=0.3.4,<0.4.0"
+pymupdf-layout = ">=1.28.0,<1.29.0"
+pdf-inspector = "0.2.6"
+pytesseract = ">=0.3.13,<0.4.0"
+onnxruntime = ">=1.20.0,<2.0.0"
+docling = {version = ">=2.70.0,<3.0.0", extras = ["easyocr"], optional = true}
+easyocr = ">=1.7.2,<2.0.0"
+pillow = ">=11.0.0,<13.0.0"
+hazm = ">=0.12.1,<0.13.0"
+python-bidi = ">=0.6.0,<1.0.0"
+python-docx = ">=1.1.0,<2.0.0"
+pywin32 = {version = ">=306", markers = "sys_platform == 'win32'"}
+python-pptx = ">=1.0.0,<2.0.0"
+lxml = ">=5.0.0,<7.0.0"
+openpyxl = ">=3.1.0,<4.0.0"
+numpy = ">=2.0.0,<2.1.0"
+pandas = ">=2.0.0,<3.0.0"
+xlrd = ">=2.0.0,<3.0.0"
+charset-normalizer = ">=3.0.0,<4.0.0"
+truststore = ">=0.10.0,<1.0.0"
+requests = ">=2.32.0,<3.0.0"
+redis = "^7.0.1"
+structlog = "^24.4.0"
+oracledb = ">=2.0.0"
+sqlglot = ">=27.0.0,<29.0.0"
+lark = {version = ">=1.3.0,<2.0.0", extras = ["interegular"]}
+dateparser = {version = ">=1.4.0,<2.0.0", extras = ["calendars"]}
+regex = ">=2026.1.0,<2027.0.0"
+rapidfuzz = ">=3.14.0,<4.0.0"
+z3-solver = ">=4.15.0,<6.0.0"
+persiantools = ">=6.0.0,<7.0.0"
+jdatetime = ">=5.0.0,<7.0.0"
+pyahocorasick = ">=2.3.0,<3.0.0"
+pint = ">=0.24.4,<0.25.0"
+bm25s = ">=0.3.10,<0.4.0"
+joblib = ">=1.3.0,<2.0.0"
+scikit-learn = ">=1.5.0,<2.0.0"
+
+[tool.poetry.group.dev.dependencies]
+hypothesis = ">=6.0.0,<7.0.0"
+pytest = "^9.0.2"
+pytest-benchmark = ">=5.2.0,<6.0.0"
+reportlab = ">=4.0.0,<5.0.0"
+ruff = ">=0.12.0,<1.0.0"
+mypy = ">=1.18.0,<2.0.0"
+
+[tool.poetry.group.evaluation]
+optional = true
+
+[tool.poetry.group.evaluation.dependencies]
+arabic-reshaper = ">=3.0.0,<4.0.0"
+ir-measures = ">=0.4.1,<0.5.0"
+psutil = ">=6.0.0,<8.0.0"
+rank-bm25 = ">=0.2.2,<0.3.0"
+
+[tool.poetry.extras]
+docling = ["docling"]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = [
+    "--strict-markers",
+]
+
+markers = [
+    "unit: deterministic unit test without external services",
+    "contract: service boundary or fallback contract test",
+    "policy: configuration, resource limits, and operational policy test",
+    "integration: requires local infrastructure or heavyweight parser dependencies",
+    "e2e: end-to-end multi-component pipeline test",
+    "smoke: lightweight sanity check, not full correctness verification",
+    "oracle: requires live Oracle database connection or schema migration",
+    "llm: requires live LLM provider or external model API",
+    "ocr: requires live heavy OCR engine runtime",
+    "embedding: requires live embedding model or heavy vector encoder",
+    "slow: intentionally long-running test",
+    "dataset_specific: depends on specific test dataset files",
+    "persian: Persian-language or mixed RTL/LTR text behavior test",
+    "eval: quantitative RAG evaluation test",
+    "gpu: requires a configured GPU runtime",
+    "external: requires an external network service",
+]
+
+[tool.ruff]
+target-version = "py312"
+extend-exclude = [
+    ".benchmarks",
+    "data",
+    "models",
+    "output",
+    "tmp",
+    "uploads",
+]
+
+[tool.ruff.lint]
+select = [
+    "E9",
+    "F",
+    "I",
+    "B018",
+    "PIE794",
+    "PIE796",
+    "PLW0127",
+    "RUF100",
+    "SIM114",
+]
+external = ["BLE001", "E402", "E731", "N802"]
+
+[tool.mypy]
+python_version = "3.12"
+files = [
+    "src/rag/retrieval/context_budget.py",
+    "src/rag/retrieval/citation_verifier.py",
+    "src/rag/retrieval/citation_nli.py",
+]
+check_untyped_defs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+explicit_package_bases = true
+follow_imports = "skip"
+no_implicit_optional = true
+show_error_codes = true
+warn_redundant_casts = true
+warn_unused_ignores = true

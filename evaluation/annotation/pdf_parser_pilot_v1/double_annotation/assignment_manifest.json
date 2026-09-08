@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "guideline_version": "pdf-gold-v1",
+  "source_template": "D:\\Python\\Rag project\\six-figure-rag-api\\evaluation\\annotation\\pdf_parser_pilot_v1\\annotation_template.jsonl",
+  "pages": 13,
+  "documents": 9,
+  "randomization_seed": 20260824,
+  "independence_contract": "Annotators A and B receive parser-blinded tasks in independently shuffled order. Machine drafts are stored separately and must not be opened before both annotations are complete.",
+  "files": {
+    "annotator_a": {
+      "path": "annotator_a.jsonl",
+      "sha256": "cca1da8e492d2c1433f366716397698b9f966231fc0ab006fc469d457c839b84"
+    },
+    "annotator_b": {
+      "path": "annotator_b.jsonl",
+      "sha256": "f32482b46c77f04a49911c7f33e77825e552aa2cb791c42f7529e229599962ec"
+    },
+    "machine_drafts_not_gold": {
+      "path": "machine_drafts_not_gold.jsonl",
+      "sha256": "04acf8ff61bcc8470e36f8feb4a6486d40cbaf5206083ba048e80b69b7c97ffe"
+    },
+    "adjudication_template": {
+      "path": "adjudication_template.jsonl",
+      "sha256": "e6589185edcfc00157523ccf5e6c767269008c4cb656720475c0cb3371f97f3a"
+    }
+  }
+}

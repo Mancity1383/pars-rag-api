@@ -1,0 +1,23 @@
+{
+  "status": "not_ready",
+  "pages": 13,
+  "completed_pairs": 0,
+  "validation_failures": 0,
+  "adjudication_queue_pages": 13,
+  "aggregate": {
+    "text_edit_disagreement_mean": null,
+    "block_detection_f1_mean": null,
+    "block_type_agreement_mean": null,
+    "reading_order_pair_agreement_mean": null,
+    "table_detection_f1_mean": null,
+    "table_layout_exact_mean": null,
+    "table_cell_text_exact_mean": null
+  },
+  "pair_metrics": [],
+  "thresholds": {
+    "max_text_edit_disagreement": 0.02,
+    "min_block_detection_f1": 0.9,
+    "min_reading_order_pair_agreement": 0.95,
+    "table_layout_exact_required": 1.0
+  }
+}

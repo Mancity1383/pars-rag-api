@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "status": "superseded_by_single_annotator_acceptance",
+  "active_annotator_slot": "A",
+  "active_gold": "../gold/annotator_a.gold.jsonl",
+  "active_readiness_report": "../gold/readiness_report.json",
+  "inactive_steps": [
+    "annotator_b_completion",
+    "inter_annotator_agreement",
+    "adjudication"
+  ],
+  "historical_artifacts_retained": [
+    "annotator_b.jsonl",
+    "agreement_report.json",
+    "agreement_report.md",
+    "adjudication_queue.jsonl",
+    "adjudication_template.jsonl"
+  ],
+  "note": "Historical A/B files are retained for provenance and must not be interpreted as active blockers."
+}

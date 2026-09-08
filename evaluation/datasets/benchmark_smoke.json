@@ -1,0 +1,137 @@
+[
+  {
+    "id": "fa-fact-temperature",
+    "question": "دمای ثبت‌شده چند درجه سانتی‌گراد است؟",
+    "reference_answer": "دمای ثبت‌شده ۲۵ درجه سانتی‌گراد است.",
+    "generated_answer": "طبق گزارش، دما ۲۵ درجه سانتی‌گراد است.",
+    "retrieved_contexts": [
+      "گزارش حسگر A: زمان ۱۴:۳۰، دما ۲۵ درجه سانتی‌گراد و رطوبت ۴۰ درصد.",
+      "راهنمای دستگاه درباره نحوه کالیبراسیون حسگر توضیح می‌دهد."
+    ],
+    "expected_sources": ["sensor-report-a"],
+    "retrieved_sources": ["sensor-report-a", "device-manual"],
+    "expected_chunk_ids": ["sensor-report-a:1"],
+    "retrieved_chunk_ids": ["sensor-report-a:1", "device-manual:4"],
+    "question_type": "factoid",
+    "language": "fa",
+    "answerable": true,
+    "split": "test"
+  },
+  {
+    "id": "en-table-columns",
+    "question": "What are the accuracy and error rate for model M-7?",
+    "reference_answer": "Model M-7 has 80% accuracy and a 20% error rate.",
+    "generated_answer": "M-7 has 80% accuracy and 20% error rate.",
+    "retrieved_contexts": [
+      "[TABLE: benchmark]\n[SCHEMA] Model | Language | Accuracy | Missing | Error rate\n[ROW 1] Model: M-7; Language: Persian; Accuracy: 80%; Missing: 0%; Error rate: 20%"
+    ],
+    "expected_sources": ["benchmark-table"],
+    "retrieved_sources": ["benchmark-table"],
+    "expected_chunk_ids": ["benchmark-table:row-1"],
+    "retrieved_chunk_ids": ["benchmark-table:row-1"],
+    "question_type": "table_reasoning",
+    "language": "en",
+    "answerable": true,
+    "split": "test"
+  },
+  {
+    "id": "mixed-identifier",
+    "question": "برای قطعه ZX-104 چه ماده‌ای ثبت شده است؟",
+    "reference_answer": "ماده ثبت‌شده برای ZX-104 فولاد S355 است.",
+    "generated_answer": "برای ZX-104 فولاد S355 ثبت شده است.",
+    "retrieved_contexts": [
+      "[ROW 8] Part ID: ZX-104; Material: S355 steel; Thickness: 6 mm"
+    ],
+    "expected_sources": ["parts-sheet"],
+    "retrieved_sources": ["parts-sheet"],
+    "expected_chunk_ids": ["parts-sheet:row-8"],
+    "retrieved_chunk_ids": ["parts-sheet:row-8"],
+    "question_type": "exact_identifier",
+    "language": "mixed",
+    "answerable": true,
+    "split": "dev"
+  },
+  {
+    "id": "fa-unanswerable",
+    "question": "تاریخ تحویل این قطعه چه زمانی است؟",
+    "reference_answer": "",
+    "generated_answer": "تاریخ تحویل در اطلاعات ارائه‌شده ذکر نشده است.",
+    "retrieved_contexts": [
+      "مشخصات قطعه شامل کد، جنس، ضخامت و وزن است و تاریخ تحویل ندارد."
+    ],
+    "expected_sources": ["parts-spec"],
+    "retrieved_sources": ["parts-spec"],
+    "expected_chunk_ids": ["parts-spec:no-delivery-date"],
+    "retrieved_chunk_ids": ["parts-spec:no-delivery-date"],
+    "question_type": "unanswerable",
+    "language": "fa",
+    "answerable": false,
+    "split": "test"
+  },
+  {
+    "id": "en-noise-robustness",
+    "question": "Which port does service Alpha use?",
+    "reference_answer": "Service Alpha uses port 8443.",
+    "generated_answer": "Service Alpha uses port 8443.",
+    "retrieved_contexts": [
+      "Deployment settings: service Alpha listens on TCP port 8443.",
+      "Service Beta was introduced in version 2.1.",
+      "The troubleshooting appendix lists common disk errors."
+    ],
+    "expected_sources": ["deployment-settings"],
+    "retrieved_sources": [
+      "deployment-settings",
+      "release-notes",
+      "troubleshooting"
+    ],
+    "expected_chunk_ids": ["deployment-settings:alpha"],
+    "retrieved_chunk_ids": [
+      "deployment-settings:alpha",
+      "release-notes:2.1",
+      "troubleshooting:disk"
+    ],
+    "question_type": "noise_robustness",
+    "language": "en",
+    "answerable": true,
+    "split": "dev",
+    "noise_group": "alpha-port-noise",
+    "noise_variant": "noisy"
+  },
+  {
+    "id": "en-noise-clean",
+    "question": "Which port does service Alpha use?",
+    "reference_answer": "Service Alpha uses port 8443.",
+    "generated_answer": "Service Alpha uses port 8443.",
+    "retrieved_contexts": [
+      "Deployment settings: service Alpha listens on TCP port 8443."
+    ],
+    "expected_sources": ["deployment-settings"],
+    "retrieved_sources": ["deployment-settings"],
+    "expected_chunk_ids": ["deployment-settings:alpha"],
+    "retrieved_chunk_ids": ["deployment-settings:alpha"],
+    "question_type": "noise_robustness",
+    "language": "en",
+    "answerable": true,
+    "split": "dev",
+    "noise_group": "alpha-port-noise",
+    "noise_variant": "clean"
+  },
+  {
+    "id": "fa-multi-source",
+    "question": "اختلاف مقدار اولیه و مقدار نهایی چقدر است؟",
+    "reference_answer": "اختلاف مقدار اولیه ۱۵۰۰ و مقدار نهایی ۱۴۲۰ برابر ۸۰ واحد است.",
+    "generated_answer": "اختلاف ۱۵۰۰ و ۱۴۲۰ برابر ۸۰ واحد است.",
+    "retrieved_contexts": [
+      "گزارش اول: مقدار اولیه ۱۵۰۰ واحد ثبت شد.",
+      "گزارش دوم: مقدار نهایی پس از پردازش ۱۴۲۰ واحد بود."
+    ],
+    "expected_sources": ["initial-report", "final-report"],
+    "retrieved_sources": ["initial-report", "final-report"],
+    "expected_chunk_ids": ["initial-report:value", "final-report:value"],
+    "retrieved_chunk_ids": ["initial-report:value", "final-report:value"],
+    "question_type": "multi_doc_synthesis",
+    "language": "fa",
+    "answerable": true,
+    "split": "test"
+  }
+]

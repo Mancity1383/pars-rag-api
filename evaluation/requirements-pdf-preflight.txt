@@ -1,0 +1,2 @@
+# Reproducible dependency for the retained comparison adapter.
+pdf-inspector==0.2.6

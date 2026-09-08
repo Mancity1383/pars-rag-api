@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "selection_manifest": "evaluation/datasets/pdf_parser_pilot_v1.selection.json",
+  "pilot_jsonl": "evaluation/datasets/pdf_parser_pilot_v1.jsonl",
+  "pages": 13,
+  "documents": 9,
+  "render_dpi": 150,
+  "annotation_file": "annotation_template.jsonl",
+  "blinding": "Parser identities and outputs are intentionally omitted from the annotation view. machine_prefill_not_gold is convenience text only."
+}

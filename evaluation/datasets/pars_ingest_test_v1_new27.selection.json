@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "corpus_manifest": "data/pars_ingest/raw/SOURCE_MANIFEST.csv",
+  "selection_policy": "Locked machine-silver extension: 27 pages selected before scoring to complement the 13 existing human-gold pages. Do not tune page selection after observing parser scores.",
+  "documents": [
+    {
+      "file": "data/pars_ingest/raw/scanned/wikimedia_iran-parliament-session-003_fa_scan.pdf",
+      "pages": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "strata": ["persian", "scan-with-ocr-overlay", "multi-column", "noise"],
+      "notes": "All pages retained; detailed machine-silver annotation on pages 1, 5, and 9."
+    },
+    {
+      "file": "data/pars_ingest/raw/native-english/undp_iran-country-programme_2023-2027_en.pdf",
+      "pages": [2, 5, 8, 11, 14],
+      "strata": ["english", "native-text", "structured-report", "table"],
+      "notes": "Detailed machine-silver annotation on pages 11 and 14."
+    },
+    {
+      "file": "data/pars_ingest/raw/mixed/who_post-covid-rehabilitation_2021_fa-en.pdf",
+      "pages": [2, 7, 13, 19, 25],
+      "strata": ["persian-mixed", "native-text", "icons", "checklist"],
+      "notes": "Detailed machine-silver annotation on pages 7 and 19."
+    },
+    {
+      "file": "data/pars_ingest/raw/native-english/world-bank_id4d-g2p_annual-report-2023_en.pdf",
+      "pages": [5, 25, 45, 70],
+      "strata": ["english", "native-text", "multi-column", "chart", "table"],
+      "notes": "Detailed machine-silver annotation on pages 25, 45, and 70."
+    },
+    {
+      "file": "data/pars_ingest/raw/table-heavy/sci_iran-statistical-yearbook-1395_financial-intermediation_fa.pdf",
+      "pages": [2, 10, 20, 32],
+      "strata": ["persian", "native-text", "table-heavy", "multi-level-header"],
+      "notes": "Detailed machine-silver annotation on pages 10 and 20."
+    }
+  ]
+}

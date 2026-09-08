@@ -1,0 +1,10 @@
+services:
+  api:
+    gpus: all
+    environment:
+      - EMBEDDING_DEVICE=auto
+
+  worker:
+    gpus: all
+    environment:
+      - EMBEDDING_DEVICE=auto

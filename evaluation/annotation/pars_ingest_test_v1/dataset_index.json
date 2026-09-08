@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "dataset_id": "pars-ingest-test-v1",
+  "locked_selection": "evaluation/datasets/pars_ingest_test_v1.selection.json",
+  "total_pages": 40,
+  "total_documents": 14,
+  "label_tiers": {
+    "human_gold": {
+      "pages": 13,
+      "documents": 9,
+      "path": "evaluation/annotation/pdf_parser_pilot_v1/gold/annotator_a.gold.jsonl",
+      "sha256": "65e0eeaf8452dd6d9becfe01d4370b0121bb42fc3b2e2ea1490838fabf7fc4e2"
+    },
+    "machine_silver_page_labels": {
+      "pages": 27,
+      "documents": 5,
+      "path": "evaluation/annotation/pars_ingest_test_v1/machine_silver/machine_silver.page_labels.jsonl",
+      "sha256": "741a9b96eb89978fe69e2b0039dc73fd1dcacba0307bb82ff8a07c63cae91b18"
+    },
+    "machine_silver_detailed": {
+      "pages": 12,
+      "documents": 5,
+      "path": "evaluation/annotation/pars_ingest_test_v1/machine_silver/machine_silver.detailed.jsonl",
+      "sha256": "2e7f0ddd49b7096a4d12707a21633af84e7f527fe0a475c333d4da4eeabbffa3"
+    }
+  },
+  "evaluation_policy": {
+    "confirmatory_human_gold": "Use only the 13 human-gold pages for claims requiring human ground truth.",
+    "development_silver": "Use the 27 machine-silver labels for routing development, error discovery, and weak-label experiments.",
+    "no_leakage_rule": "Do not alter the locked pages after observing confirmatory metrics."
+  },
+  "generated_at": "2026-09-06T07:40:41.131229+00:00"
+}

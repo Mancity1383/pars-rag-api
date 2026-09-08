@@ -1,0 +1,33 @@
+[
+  {
+    "_comment": "Template for chunking evaluation dataset. Fill in with real data.",
+    "query": "مجموع فروش سال ۱۴۰۲ چقدر است؟",
+    "query_language": "fa",
+    "relevant_document_id": "uuid-of-document",
+    "relevant_page": 12,
+    "expected_chunk_ids": ["uuid-of-chunk-1", "uuid-of-chunk-2"],
+    "answer": "مجموع فروش سال ۱۴۰۲ برابر با ۱۲۰ میلیارد تومان است.",
+    "query_type": "calculation",
+    "difficulty": "medium"
+  },
+  {
+    "query": "شرایط فسخ قرارداد چیست؟",
+    "query_language": "fa",
+    "relevant_document_id": "uuid-of-document",
+    "relevant_page": 5,
+    "expected_chunk_ids": ["uuid-of-chunk-3"],
+    "answer": "قرارداد در صورت عدم پرداخت به مدت ۳ ماه قابل فسخ است.",
+    "query_type": "factual",
+    "difficulty": "easy"
+  },
+  {
+    "query": "Which product had the highest sales in Q4?",
+    "query_language": "en",
+    "relevant_document_id": "uuid-of-document",
+    "relevant_page": 8,
+    "expected_chunk_ids": ["uuid-of-chunk-4"],
+    "answer": "Product X had the highest sales in Q4 with $2.5M revenue.",
+    "query_type": "analytical",
+    "difficulty": "hard"
+  }
+]
