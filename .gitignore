@@ -113,6 +113,9 @@ figures/
 /data/farsnet/
 /evaluation/datasets/famteb_persian_web/
 /evaluation/annotation/**/pages/
+/evaluation/annotation/**/overlays/
+/evaluation/annotation/**/backups/
+/evaluation/annotation/**/*.ocr_cache.jsonl
 
 # Runtime documents can contain private customer or company data.
 uploads/

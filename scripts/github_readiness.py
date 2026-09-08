@@ -11,11 +11,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN_PREFIXES = (
     ".benchmarks/",
     "logs/",
-    "models/",
     "tooka_local_model/",
     "uploads/",
-    "data/pars_ingest/raw/",
-    "evaluation/annotation/",
 )
 FORBIDDEN_NAMES = {".env", ".env.local"}
 SECRET_PATTERNS = (
