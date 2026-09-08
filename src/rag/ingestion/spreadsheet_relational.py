@@ -4,8 +4,6 @@ Implementation is split by responsibility; imports from this legacy module stay
 valid for application code and existing integrations.
 """
 
-# ruff: noqa: F401
-
 from src.rag.ingestion.spreadsheet_query import (
     ValueMatch,
     _aggregate_operation,

@@ -1,7 +1,6 @@
 """Element analysis and enrichment helpers used by ingestion."""
 
 # Public compatibility imports below are intentional façade exports.
-# ruff: noqa: F401
 
 from src.config.index import appConfig
 from src.config.logging import get_logger

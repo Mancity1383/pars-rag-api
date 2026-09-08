@@ -1,7 +1,7 @@
 # Compatibility façade: private helper re-exports are intentionally imported
 # for existing integrations and tests even when orchestration does not call
 # every helper directly.
-# ruff: noqa: E402,F401
+# ruff: noqa: E402
 
 import hashlib
 import statistics
