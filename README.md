@@ -33,7 +33,7 @@ Oracle 23ai/compatible database before initializing the schema.
 
 ```powershell
 git clone https://github.com/Mancity1383/pars-rag-api.git
-cd six-figure-rag-api
+cd pars-rag-api
 py -3.12 scripts/bootstrap.py --profile standard --models required
 notepad .env
 ```
@@ -119,9 +119,6 @@ in-container PP-DocLayout-S runtime and update the `PDF_PREFLIGHT_*` paths. See
 # Lint/type-check (requires the dev profile)
 .\.venv\Scripts\python.exe -m ruff check src scripts tests
 .\.venv\Scripts\python.exe -m mypy
-
-# Pre-push repository audit
-.\.venv\Scripts\python.exe scripts/github_readiness.py --history
 ```
 
 ## Repository layout
@@ -136,18 +133,6 @@ tests/                      unit, contract and opt-in integration tests
 scripts/                    setup, model download, checks and simulations
 docs/                       subsystem and setup documentation
 ```
-
-## Important publication notes
-
-- `.env`, uploads, downloaded models, raw research PDFs, generated annotation
-  page images, and benchmark caches are ignored by Git.
-- Do not commit customer documents or API/database credentials.
-- Keep the generated `poetry.lock` committed; update it only when dependencies change.
-- This checkout still has a historical Tooka Git LFS reference. If publishing
-  as a new repository and you do not want to upload that LFS object, create a
-  clean source-only history or remove it from history before the first push.
-- No open-source license is declared yet. Choose a license before accepting
-  external reuse or contributions.
 
 See [docs/SETUP_FA.md](docs/SETUP_FA.md) for hardware guidance, Oracle setup,
 OCR profiles, troubleshooting, and the complete first-run checklist.
