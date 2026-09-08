@@ -32,7 +32,7 @@ Oracle 23ai/compatible database before initializing the schema.
 ## Fastest Windows setup
 
 ```powershell
-git clone <YOUR-REPOSITORY-URL>
+git clone https://github.com/Mancity1383/pars-rag-api.git
 cd six-figure-rag-api
 py -3.12 scripts/bootstrap.py --profile standard --models required
 notepad .env
