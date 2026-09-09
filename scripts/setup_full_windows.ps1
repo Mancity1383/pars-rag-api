@@ -55,15 +55,6 @@ $GitText = (& git --version) -replace '^git version ', ''
 if ([version]($GitText -split '\.windows')[0] -lt [version]"2.40.0") {
     throw "Git 2.40 or newer is required; found $GitText. No changes were made."
 }
-$DockerCommand = Get-Command docker -ErrorAction SilentlyContinue
-if (-not $DockerCommand) {
-    throw "Docker Desktop/CLI is required for the complete Redis path. No changes were made."
-}
-$DockerText = & docker --version
-if ($LASTEXITCODE -ne 0) {
-    throw "Docker CLI could not report its version. No changes were made."
-}
-
 if (-not $SkipWeb) {
     $NodeCommand = Get-Command node -ErrorAction SilentlyContinue
     $NpmCommand = Get-Command npm -ErrorAction SilentlyContinue
@@ -123,7 +114,6 @@ Write-Host "  API:       $ProjectRoot"
 if (-not $SkipWeb) { Write-Host "  Web:       $WebPath" }
 Write-Host "  Python:    $PythonText ($PythonArch)"
 Write-Host "  Git:       $GitText"
-Write-Host "  Docker:    $DockerText"
 if (-not $SkipWeb) { Write-Host "  Node/npm:  $NodeVersion / $NpmVersion" }
 Write-Host "  RAM:       $([math]::Round($RamBytes / 1GB, 1)) GB"
 Write-Host "  Disk free: $([math]::Round($FreeBytes / 1GB, 1)) GB"
@@ -182,4 +172,4 @@ if (-not $SkipWeb) {
 }
 
 Write-Host "Complete local toolchain is ready."
-Write-Host "Next: edit API .env, install/configure Oracle, initialize the schema, then start services."
+Write-Host "Next: edit API .env, install/configure Oracle, initialize the schema, then start API and Web."

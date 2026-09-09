@@ -28,6 +28,13 @@ aws_secret_access_key = os.getenv("AWS_SECRET_ACCESS_KEY", "")
 aws_access_key_id = os.getenv("AWS_ACCESS_KEY_ID", "")
 
 redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+ingestion_execution_mode = os.getenv(
+    "INGESTION_EXECUTION_MODE", "inline"
+).strip().lower()
+if ingestion_execution_mode not in {"inline", "celery", "auto"}:
+    raise ValueError(
+        "INGESTION_EXECUTION_MODE must be inline, celery, or auto"
+    )
 
 gemini_api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
 
@@ -832,6 +839,7 @@ appConfig = {
     "aws_secret_access_key": aws_secret_access_key,
     "aws_access_key_id": aws_access_key_id,
     "redis_url": redis_url,
+    "ingestion_execution_mode": ingestion_execution_mode,
     "gemini_api_key": gemini_api_key,
     "openai_api_key": os.getenv("OPENAI_API_KEY", ""),
     "blueminds_api_key": os.getenv("BLUEMINDS_API_KEY", ""),

@@ -6,6 +6,10 @@
 - نصب کامل CPU برای سیستم بدون NVIDIA؛
 - نصب کامل بهینه‌شده برای `RTX 4060 8GB` با CUDA 12.6.
 
+هر دو مسیر **native Windows** هستند و به Docker Desktop، WSL، Redis یا اجرای
+Celery worker نیاز ندارند. ingestion در حالت `inline` داخل همان process مربوط
+به API اجرا می‌شود؛ Oracle تنها سرویس دادهٔ الزامی پروژه است.
+
 «نصب کامل» در این راهنما یعنی runtime اصلی، همهٔ parserها، Docling، ابزارهای
 توسعه و evaluation، مدل embedding، reranker، citation NLI، DeepDoc،
 PP-DocLayout-S، محیط جداگانهٔ PaddleOCR و frontend نصب می‌شوند. Oracle، درایور
@@ -30,8 +34,8 @@ WSL برای اجرای native این راهنما استفاده نکنید.
 | Node.js | **24.20.0 LTS** | برای Web الزامی |
 | npm | 11.19.0؛ همراه Node بالا | برای Web الزامی |
 | Oracle AI Database | Free 26ai یا 23ai RU 23.6+ با `COMPATIBLE >= 23.6` | الزامی |
-| Docker Desktop | نسخهٔ Stable فعلی با WSL 2 | برای Redis پیشنهادی |
-| Redis | 7؛ image پروژه `redis:7-alpine` | برای worker پیشنهادی |
+| Docker Desktop / WSL | نصب نمی‌شود | برای مسیر کارفرما لازم نیست |
+| Redis / Celery worker | سرویس جدا اجرا نمی‌شود | ingestion در حالت `inline` |
 | Tesseract | 5.x با زبان‌های `fas` و `eng` | برای OCR پیشنهادی |
 | Poppler | نسخه‌ای که `pdftoppm` دارد | برای PDF پیشنهادی |
 | NVIDIA Driver | **560.76+**؛ ترجیحاً آخرین Studio Driver | مسیر RTX |
@@ -62,7 +66,6 @@ Paddle و cacheها بخش بزرگ باقی‌مانده را مصرف می‌�
 - Python 3.12 x64: <https://www.python.org/downloads/windows/>
 - Node.js 24.20.0: <https://nodejs.org/download/release/v24.20.0/>
 - Git for Windows: <https://git-scm.com/download/win>
-- Docker Desktop: <https://docs.docker.com/desktop/setup/install/windows-install/>
 - NVIDIA Driver: <https://www.nvidia.com/Download/index.aspx>
 - Oracle AI Database Free: <https://www.oracle.com/database/free/get-started/>
 
@@ -76,12 +79,12 @@ py -3.12 -c "import platform; print(platform.architecture()[0])"
 git --version
 node --version
 npm --version
-docker version
 ```
 
 خروجی‌های مهم باید `Python 3.12.x`، `64bit`، `v24.20.0` و npm `11.19.x` باشند.
 وجود Visual C++ Redistributable 2015–2022 x64 نیز برای wheelهای Windows توصیه
-می‌شود؛ معمولاً Windows یا Docker Desktop آن را از قبل نصب کرده‌اند.
+می‌شود؛ معمولاً Windows یا installerهای نرم‌افزارهای دیگر آن را از قبل نصب
+کرده‌اند.
 
 ### فقط برای RTX 4060
 
@@ -301,8 +304,11 @@ CITATION_NLI_MODEL=models/citation-nli/multilingual-MiniLMv2-L6-mnli-xnli
 CITATION_NLI_LOCAL_FILES_ONLY=true
 
 LOCAL_STORAGE_DIR=uploads
-REDIS_URL=redis://127.0.0.1:6379/0
+INGESTION_EXECUTION_MODE=inline
 ```
+
+در حالت `inline` مقدار `REDIS_URL` استفاده نمی‌شود و لازم نیست Redis روی سیستم
+نصب یا اجرا شود. این مقدار را روی `inline` نگه دارید.
 
 اگر provider دیگری با OpenAI API سازگار دارید، مقادیر provider را مطابق
 قرارداد همان سرویس تغییر دهید. `EMBEDDING_DIMENSION=1024` را برای Tooka Large
@@ -448,27 +454,9 @@ NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
 
 ## 12. اجرای سرویس‌ها
 
-### Redis
-
-Docker Desktop را اجرا کنید و سپس:
-
-```powershell
-Set-Location C:\ParsRAG\pars-rag-api
-.\scripts\run.ps1 -Mode redis
-```
-
-### worker
-
-در PowerShell دوم:
-
-```powershell
-Set-Location C:\ParsRAG\pars-rag-api
-.\scripts\run.ps1 -Mode worker
-```
-
 ### API
 
-در PowerShell سوم:
+در PowerShell اول:
 
 ```powershell
 Set-Location C:\ParsRAG\pars-rag-api
@@ -477,7 +465,7 @@ Set-Location C:\ParsRAG\pars-rag-api
 
 ### Web
 
-در PowerShell چهارم:
+در PowerShell دوم:
 
 ```powershell
 Set-Location C:\ParsRAG\pars-rag-web
@@ -490,8 +478,18 @@ npm run dev
 - API health: <http://127.0.0.1:8000/health>
 - Swagger: <http://127.0.0.1:8000/docs>
 
-برای اجرای روزهای بعد فقط Docker Desktop/Oracle و چهار فرمان Redis، worker، API
-و Web لازم‌اند؛ setup را هر بار اجرا نکنید.
+برای اجرای روزهای بعد فقط مطمئن شوید سرویس Oracle بالا است و سپس API و Web را
+با همین دو فرمان اجرا کنید؛ setup را هر بار اجرا نکنید. Redis، worker، Docker
+Desktop و WSL نباید برای این مسیر نصب یا start شوند.
+
+### رفتار ingestion بدون Redis
+
+پس از upload، پاسخ HTTP سریع برمی‌گردد و parse/index در BackgroundTasks همان
+API ادامه پیدا می‌کند. تا وقتی وضعیت سند `completed` یا `failed` نشده است
+پنجرهٔ API را نبندید. برای سیستم تحویلی بهتر است فایل‌های بزرگ را یکی‌یکی
+upload کنید؛ restart ویندوز یا API در میانهٔ کار، job درون‌پردازه‌ای را متوقف
+می‌کند. اسناد ثبت‌شده در Oracle از بین نمی‌روند و job ناموفق را می‌توان دوباره
+اجرا کرد.
 
 ## 13. کنترل نهایی تحویل
 
@@ -586,7 +584,8 @@ script از تغییر یک محیط ناشناس جلوگیری کرده است
 - [ ] `fas` و `eng` در Tesseract دیده می‌شوند.
 - [ ] Oracle با VECTOR و Oracle Text آماده و schema مقداردهی شده است.
 - [ ] API strict check بدون `[ERROR]` است.
-- [ ] Redis، worker، API و Web هم‌زمان بالا هستند.
+- [ ] `INGESTION_EXECUTION_MODE=inline` است و Redis/Docker نصب یا اجرا نشده‌اند.
+- [ ] Oracle، API و Web بالا هستند.
 - [ ] یک PDF متنی و یک سند scan واقعاً ingest و پرسش‌وپاسخ شده‌اند.
 
 ## 16. مراجع رسمی نسخه‌ها
@@ -600,7 +599,5 @@ script از تغییر یک محیط ناشناس جلوگیری کرده است
   <https://www.paddlepaddle.org.cn/documentation/docs/en/install/index_en.html>
 - حداقل driver مربوط به CUDA 12.6 در Windows:
   <https://docs.nvidia.com/cuda/archive/12.6.0/cuda-toolkit-release-notes/index.html>
-- پیش‌نیاز Docker Desktop در Windows:
-  <https://docs.docker.com/desktop/setup/install/windows-install/>
 - راهنمای Oracle AI Database Free در Windows:
   <https://docs.oracle.com/en/database/oracle/oracle-database/26/xeinw/>

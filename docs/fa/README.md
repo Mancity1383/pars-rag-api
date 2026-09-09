@@ -42,7 +42,7 @@ RAG آشنا نیستید از شمارهٔ صفر شروع کنید. هر فص�
 flowchart LR
     U["کاربر"] --> API["FastAPI"]
     API --> DB[("Oracle")]
-    API --> Q["Redis / Celery"]
+    API --> Q["BackgroundTasks در حالت inline"]
     Q --> ING["Ingestion"]
     ING --> DB
     API --> RET["Retrieval"]

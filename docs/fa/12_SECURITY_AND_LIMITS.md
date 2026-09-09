@@ -66,7 +66,7 @@ uploads و متن اسناد ممکن است محرمانه باشند؛ retenti
 ## CORS و شبکه
 
 CORS allowlist باید فقط originهای لازم را داشته باشد و credential sharing بدون
-نیاز فعال نشود. Oracle و Redis نباید مستقیماً public باشند. در production TLS،
+نیاز فعال نشود. Oracle نباید مستقیماً public باشد. در production TLS،
 rate limiting، request size limit و proxy timeout مشخص لازم است.
 
 ## محدودیت‌های شناخته‌شده
@@ -83,10 +83,10 @@ rate limiting، request size limit و proxy timeout مشخص لازم است.
 
 - authentication/authorization واقعی و تست ownership؛
 - reverse proxy، TLS، rate/body limits و audit log؛
-- network isolation Oracle/Redis و secret manager؛
+- network isolation Oracle و secret manager؛
 - malware scanning و parser process isolation؛
 - backup/restore آزمایش‌شده و retention policy؛
-- monitoring latency، queue depth، failures و provider cost؛
+- monitoring latency، ingestion status، failures و provider cost؛
 - dependency/image scanning و patch policy؛
 - load، SSRF، injection و adversarial-document tests؛
 - privacy review برای OCR/LLM بیرونی.

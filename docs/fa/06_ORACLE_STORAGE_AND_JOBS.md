@@ -3,22 +3,19 @@
 ## نقش هر سرویس
 
 Oracle منبع پایدار حقیقت است: پروژه، سند، chunk، vector، citation و گفتگو را
-نگه می‌دارد. Redis محل دائمی سند نیست؛ broker صف Celery است. worker کار سنگین
-ingestion را بیرون از process وب انجام می‌دهد.
+نگه می‌دارد. در نصب native کارفرما، ingestion با BackgroundTasks داخل process
+API انجام می‌شود و Redis/Celery service وجود ندارد.
 
 ```mermaid
 flowchart LR
     API["FastAPI"] -->|metadata/status| ORA[("Oracle")]
-    API -->|task id| REDIS[("Redis")]
-    REDIS --> WORKER["Celery worker"]
-    WORKER -->|read file + parse| FILES["Local uploads"]
-    WORKER -->|atomic chunks/vectors| ORA
-    API -->|اگر Redis قطع باشد| BG["FastAPI background task"]
+    API -->|task inline| BG["FastAPI BackgroundTasks"]
+    BG -->|read file + parse| FILES["Local uploads"]
     BG --> ORA
 ```
 
-fallback داخلی برای توسعه مفید است، ولی برای بار production جای worker مستقل و
-monitoring صف را نمی‌گیرد.
+این حالت برای استفادهٔ تک‌سیستم و بار کنترل‌شده مناسب است. process API باید تا
+پایان job روشن بماند؛ صف پایدار و بازیابی خودکار job پس از restart ندارد.
 
 ## مدل دادهٔ ساده‌شده
 

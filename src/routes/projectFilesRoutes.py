@@ -51,19 +51,26 @@ _UPLOAD_EXTENSION_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,15}$")
 
 
 def dispatch_ingestion_task(background_tasks: BackgroundTasks, document_id: str) -> str:
+    """Dispatch ingestion through the explicitly configured execution mode.
+
+    ``inline`` never contacts Redis and is the supported single-machine mode.
+    ``celery`` and ``auto`` try the broker first and retain the legacy safe
+    fallback when dispatch is unavailable.
     """
-    Tries to queue task using Celery/Redis.
-    If Redis/Celery is not running (e.g. running natively without Docker),
-    falls back to FastAPI BackgroundTasks inline processing.
-    """
+    execution_mode = appConfig.get("ingestion_execution_mode", "inline")
+    if execution_mode == "inline":
+        logger.info("using_inline_ingestion_background_task", document_id=document_id)
+        background_tasks.add_task(perform_rag_ingestion_task, document_id)
+        return f"task_inline_{document_id[:8]}"
+
     try:
         task_result = perform_rag_ingestion_task.delay(document_id)
         return task_result.id
-    except Exception as e:
+    except Exception as exc:
         logger.warning(
             "redis_celery_unavailable_using_background_task",
             document_id=document_id,
-            error=str(e),
+            error=str(exc),
         )
         background_tasks.add_task(perform_rag_ingestion_task, document_id)
         return f"task_inline_{document_id[:8]}"

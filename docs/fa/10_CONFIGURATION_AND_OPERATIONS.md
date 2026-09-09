@@ -19,12 +19,6 @@ py -3.12 scripts/bootstrap.py
 .\scripts\run.ps1 -Mode api -Reload
 ```
 
-در terminal جدا worker را اجرا کنید:
-
-```powershell
-.\scripts\run.ps1 -Mode worker
-```
-
 برای dependencyهای system، مدل‌ها و Paddle CPU از scriptهای پوشهٔ `scripts`
 استفاده کنید. راهنمای setup مشخص می‌کند کدام مرحله اختیاری است.
 
@@ -32,7 +26,7 @@ py -3.12 scripts/bootstrap.py
 
 | گروه | مثال | اثر |
 |---|---|---|
-| Database/Queue | Oracle DSN، Redis URL | اتصال و persistence |
+| Database/Job | Oracle DSN، `INGESTION_EXECUTION_MODE=inline` | persistence و نحوهٔ اجرای ingestion |
 | Provider | API key، model، timeout | embedding/chat/enrichment |
 | Ingestion | parser strategy، page/resource limits | سرعت و کیفیت ورود |
 | Chunking | `CHUNK_*`, `PARENT_*` | اندازه index و retrieval |
@@ -44,15 +38,15 @@ py -3.12 scripts/bootstrap.py
 ## health و metrics
 
 - `GET /health`: فقط زنده‌بودن process API، نسخه و uptime؛ این endpoint اتصال
-  Oracle، Redis، worker یا provider را تضمین نمی‌کند؛
+  Oracle یا provider را تضمین نمی‌کند؛
 - `GET /metrics`: metricهای عملیاتی؛
 - `.\scripts\run.ps1 -Mode check -StrictCheck`: dependencyها، مدل‌ها و دسترسی
-  TCP به Oracle/Redis را جداگانه بررسی می‌کند؛
+  TCP به Oracle را بررسی می‌کند؛ در حالت inline، Redis عمداً بررسی نمی‌شود؛
 - status سند: stage فعلی ingestion و failure detail؛
 - logها: خطای backend، fallback و timeout را از «نتیجهٔ خالی» جدا می‌کنند.
 
-در production علاوه بر process API باید Oracle، Redis، worker، disk uploads و
-provider latency مانیتور شوند.
+در نصب native باید Oracle، process API، disk uploads و provider latency
+مانیتور شوند. status سند جای وضعیت queue را می‌گیرد.
 
 ## ترتیب عیب‌یابی
 
@@ -61,7 +55,7 @@ flowchart TD
     E["خطا"] --> H{"/health سالم؟"}
     H -->|خیر| P["process، port و log شروع API"]
     H -->|بله| S{"سند completed است؟"}
-    S -->|خیر| L["setup check + status + ingestion stage + worker log"]
+    S -->|خیر| L["setup check + status + ingestion stage + API log"]
     S -->|بله| R{"retrieval evidence دارد؟"}
     R -->|خیر| I["generation/index/filter/signature"]
     R -->|بله| C["context budget + citation verifier + provider"]
@@ -77,18 +71,18 @@ flowchart TD
 تغییر retrieval weight، reranker یا context budget معمولاً با index موجود قابل
 آزمایش است.
 
-## deployment
+## deployment انتخاب‌شده
 
-Docker/Compose مسیر قابل تکرار فراهم می‌کنند، ولی secret واقعی، Oracle آماده،
-volume پایدار و healthcheckها باید برای محیط مقصد تنظیم شوند. ابتدا با
-`docker compose config` configuration را validate و سپس سرویس‌ها را بالا بیاورید.
+مسیر تحویل، native Windows است: Oracle به‌عنوان سرویس سیستم، API و Web در دو
+terminal/process و ingestion در حالت `inline`. Docker، WSL، Redis و Celery
+worker بخشی از نصب کارفرما نیستند.
 
 ## checklist کوتاه عملیات
 
 - `.env` در Git نیست و secret نمونه واقعی ندارد؛
 - setup checker بدون error اجرا می‌شود؛
 - migration/indexها با embedding فعلی سازگارند؛
-- worker و queue دیده می‌شوند؛
+- mode برابر `inline` است و status یک ingestion واقعی تا `completed` می‌رسد؛
 - upload و یک chat smoke test موفق است؛
 - backup Oracle و uploads تعریف شده است؛
 - log/metric حاوی متن حساس کامل نیست.

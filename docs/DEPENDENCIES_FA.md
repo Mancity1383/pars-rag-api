@@ -41,7 +41,7 @@
 | کلید سرویس LLM سازگار با OpenAI | برای QA اجباری | تولید پاسخ و enrichment |
 | Tesseract + زبان‌های `fas` و `eng` | قویاً پیشنهادی | OCR صفحات scan و تصویر |
 | Poppler (`pdftoppm`) | پیشنهادی | render/fallback بعضی مسیرهای PDF |
-| Redis | پیشنهادی | صف پایدار Celery؛ بدون آن fallback درون‌پردازه‌ای وجود دارد |
+| Redis / Celery service | برای نصب کارفرما لازم نیست | `INGESTION_EXECUTION_MODE=inline` از BackgroundTasks استفاده می‌کند |
 | LibreOffice یا Microsoft Word | فقط برای `.doc`/`.ppt` قدیمی | تبدیل formatهای قدیمی Office |
 | Git | برای clone/توسعه | مدیریت source؛ مدل‌های دانلودی commit نمی‌شوند |
 | Git LFS | فقط در صورت کار با تاریخچهٔ قدیمی مدل‌ها | اجرای فعلی مدل‌ها را با bootstrap دانلود می‌کند |
@@ -104,7 +104,7 @@ artifactهای مدل مدیریت‌شدهٔ پروژه، از جمله `PP-Doc
 | بخش | packageهای مهم |
 |---|---|
 | API و تنظیمات | `fastapi`, `starlette`, `pydantic`, `uvicorn`, `python-dotenv`, `python-multipart`, `structlog` |
-| سرویس‌ها | `oracledb`, `celery`, `redis`, `httpx`, `requests`, `truststore` |
+| سرویس‌ها | `oracledb`, `celery`, `redis`, `httpx`, `requests`, `truststore`؛ packageهای Celery/Redis برای compatibility نصب‌اند ولی در حالت `inline` سرویس آن‌ها اجرا نمی‌شود |
 | LLM و مدل‌ها | `langchain-core`, `langchain-openai`, `torch`, `transformers`, `sentence-transformers`, `huggingface-hub`, `onnxruntime` |
 | PDF و OCR | `pypdf`, `pymupdf`, `pymupdf4llm`, `pymupdf-layout`, `pdf-inspector`, `pytesseract`, `easyocr`, `unstructured`, `Pillow` |
 | Office و HTML/XML | `python-docx`, `python-pptx`, `lxml`, `pywin32` در Windows |
@@ -186,7 +186,8 @@ Linux و runtime جداگانهٔ Paddle را خودتان فراهم و `PDF_PR
 `check_setup.py` این موارد را کنترل می‌کند: Python 3.12، importهای runtime،
 مدل‌های اجباری، پیکربندی Oracle و LLM، writable بودن storage، Tesseract و
 زبان‌های `fas`/`eng`، Poppler، Docling و dependencyهای cascade تصویری. با
-گزینهٔ service، اتصال TCP نیز آزمایش می‌شود:
+گزینهٔ service، اتصال Oracle نیز آزمایش می‌شود. وقتی
+`INGESTION_EXECUTION_MODE=inline` باشد Redis عمداً probe نمی‌شود:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/check_setup.py --services --strict

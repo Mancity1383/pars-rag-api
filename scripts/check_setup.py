@@ -431,33 +431,47 @@ def collect_checks(*, services: bool) -> list[Check]:
                 else f"Oracle is not reachable at {oracle_host}:{oracle_port}",
             )
         )
-        redis_url = env.get("REDIS_URL", "redis://localhost:6379/0")
-        redis_host = "localhost"
-        redis_port = 6379
-        try:
-            from urllib.parse import urlparse
-
-            parsed = urlparse(redis_url)
-            redis_host = parsed.hostname or redis_host
-            redis_port = parsed.port or redis_port
-        except ValueError:
-            pass
-        redis_up = tcp_reachable(redis_host, redis_port)
-        checks.append(
-            Check(
-                "ok" if redis_up else "warning",
-                "redis-service",
-                f"Redis reachable at {redis_host}:{redis_port}"
-                if redis_up
-                else "Redis is unavailable; uploads fall back to in-process background work",
+        execution_mode = env.get("INGESTION_EXECUTION_MODE", "inline").strip().lower()
+        if execution_mode == "inline":
+            checks.append(
+                Check(
+                    "ok",
+                    "ingestion-execution",
+                    "Inline background ingestion selected; Redis is not required",
+                )
             )
-        )
+        else:
+            redis_url = env.get("REDIS_URL", "redis://localhost:6379/0")
+            redis_host = "localhost"
+            redis_port = 6379
+            try:
+                from urllib.parse import urlparse
+
+                parsed = urlparse(redis_url)
+                redis_host = parsed.hostname or redis_host
+                redis_port = parsed.port or redis_port
+            except ValueError:
+                pass
+            redis_up = tcp_reachable(redis_host, redis_port)
+            checks.append(
+                Check(
+                    "ok" if redis_up else "warning",
+                    "redis-service",
+                    f"Redis reachable at {redis_host}:{redis_port}"
+                    if redis_up
+                    else "Redis is unavailable; auto mode will use inline ingestion",
+                )
+            )
     return checks
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate local project readiness.")
-    parser.add_argument("--services", action="store_true", help="Probe Oracle and Redis TCP ports")
+    parser.add_argument(
+        "--services",
+        action="store_true",
+        help="Probe Oracle and, only for celery/auto mode, Redis TCP ports",
+    )
     parser.add_argument("--strict", action="store_true", help="Exit non-zero when required checks fail")
     parser.add_argument("--json", action="store_true", help="Print machine-readable JSON")
     return parser.parse_args()

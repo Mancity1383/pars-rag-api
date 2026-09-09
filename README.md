@@ -22,7 +22,7 @@ spreadsheet analytics.
 | BGE reranker | Yes | Mandatory cross-encoder reranking of retrieved candidates |
 | Multilingual NLI model | Yes | Claim-to-evidence citation verification and contradiction detection |
 | OpenAI-compatible chat provider | For QA | Answer generation and optional enrichment |
-| Redis + Celery worker | Recommended | Durable background ingestion; API has an inline fallback |
+| Redis + Celery worker | No | Employer/local setup uses explicit inline ingestion |
 | Tesseract/Poppler | Recommended for PDFs | OCR and document conversion fallbacks |
 | Docling/PaddleOCR/DeepDoc | Optional | Heavier layout and OCR fallbacks |
 
@@ -39,10 +39,10 @@ py -3.12 scripts/bootstrap.py --profile standard --models required
 notepad .env
 ```
 
-Set at least `ORACLE_*` and `BLUEMINDS_API_KEY` in `.env`, then run:
+Set at least `ORACLE_*`, `BLUEMINDS_API_KEY`, and
+`INGESTION_EXECUTION_MODE=inline` in `.env`, then run:
 
 ```powershell
-docker compose up -d redis
 .\scripts\run.ps1 -Mode oracle
 .\scripts\run.ps1 -Mode api -Reload
 ```
@@ -62,45 +62,15 @@ The quick path starts the core API. For the complete toolchain, frontend and
 CPU/RTX 4060 PDF routing, use the preflight-first installer in
 [the full Windows setup](docs/SETUP_FA.md#5-نصب-کامل-خودکار).
 
-## Docker setup
-
-First create and edit `.env`. The model is mounted from the host so it is not
-baked into the image:
-
-```powershell
-Copy-Item .env.sample .env
-# Edit .env before continuing.
-docker compose build
-docker compose run --rm api python scripts/download_models.py embedding reranker nli
-docker compose up -d
-docker compose exec api python init_oracle_db.py
-```
-
-Docker maps `ORACLE_HOST` to `host.docker.internal`; Oracle must be reachable on
-the host at the configured port.
-
-The default image is Linux, while the vendored GlyphRush executable and the
-separate Paddle environment are Windows-local. For PDF ingestion in the stock
-Compose stack, set `PDF_PARTITION_STRATEGIES` to
-`ensemble,adaptive,hi_res,pypdf,tesseract,auto,ocr_only,fast`. To run the
-page-adaptive cascade in Docker, supply a Linux GlyphRush binary plus an
-in-container PP-DocLayout-S runtime and update the `PDF_PREFLIGHT_*` paths. See
-[the complete setup guide](docs/SETUP_FA.md).
+The supported employer path is native Windows and does not install Docker,
+Redis, WSL, or a separate Celery worker. The Compose files remain only for
+advanced maintainers who intentionally choose a distributed deployment.
 
 ## Common commands
 
 ```powershell
 # API (native)
 .\scripts\run.ps1 -Mode api -Reload
-
-# Celery worker (native, separate terminal)
-.\scripts\run.ps1 -Mode worker
-
-# Redis only
-.\scripts\run.ps1 -Mode redis
-
-# Full Docker stack (Oracle remains external)
-.\scripts\run.ps1 -Mode docker
 
 # Targeted offline tests
 .\.venv\Scripts\python.exe -m pytest -m "unit or contract" -q

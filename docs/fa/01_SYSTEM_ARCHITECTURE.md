@@ -3,17 +3,17 @@
 ## نمای کلی
 
 Pars RAG یک backend تک‌کاربرهٔ محلی است. FastAPI درخواست‌ها را می‌گیرد، Oracle
-وضعیت و محتوای قابل جست‌وجو را نگه می‌دارد، Redis/Celery ingestion را در
-background اجرا می‌کنند و یک provider سازگار با OpenAI پاسخ را تولید می‌کند.
+وضعیت و محتوای قابل جست‌وجو را نگه می‌دارد و در نصب native کارفرما، FastAPI
+`BackgroundTasks` ingestion را در همان process اجرا می‌کند. یک provider سازگار
+با OpenAI پاسخ را تولید می‌کند؛ Redis/Celery برای این مسیر لازم نیست.
 
 ```mermaid
 flowchart TB
     Client["Client / Swagger / UI"] -->|HTTP یا SSE| API["FastAPI - src/server.py"]
     API --> Routes["Project, File, Chat Routes"]
     Routes --> Oracle[("Oracle Database")]
-    Routes -->|job| Redis[("Redis")]
-    Redis --> Worker["Celery Worker"]
-    Worker --> Ingest["Ingestion Pipeline"]
+    Routes -->|job inline| Background["FastAPI BackgroundTasks"]
+    Background --> Ingest["Ingestion Pipeline"]
     Ingest --> Parsers["Parser / OCR / Chunking"]
     Parsers --> Embed["Local Tooka Embedding"]
     Embed --> Oracle
@@ -31,7 +31,7 @@ flowchart TB
 |---|---|---|
 | HTTP | validation، route و response | `src/server.py`, `src/routes/` |
 | Identity/Access | owner ثابت محلی و کنترل ownership | `src/services/local_identity.py`, `src/routes/access_control.py` |
-| Job | صف و اجرای background | `src/services/celery.py` |
+| Job | اجرای inline با BackgroundTasks؛ Celery فقط حالت اختیاری | `src/routes/projectFilesRoutes.py`, `src/services/celery.py` |
 | Ingestion | دریافت، parsing، chunking، embedding | `src/rag/ingestion/` |
 | Persistence | schema، query و transaction | `src/services/oracle_*.py` |
 | Retrieval | search، fusion، rerank و expansion | `src/rag/retrieval/` |
@@ -49,7 +49,7 @@ sequenceDiagram
     participant U as کاربر
     participant A as API
     participant O as Oracle
-    participant Q as Redis/Celery
+    participant Q as BackgroundTasks
     participant I as Ingestion
     U->>A: Upload file
     A->>A: اعتبارسنجی نام، اندازه و مسیر
@@ -63,8 +63,8 @@ sequenceDiagram
     A-->>U: وضعیت و metadata سند
 ```
 
-اگر Redis موجود نباشد، API همان task را با FastAPI `BackgroundTasks` اجرا
-می‌کند. این fallback برای توسعه مناسب است، نه job پایدار production.
+با `INGESTION_EXECUTION_MODE=inline`، API بدون هیچ تلاش اتصال به Redis همان
+task را با FastAPI `BackgroundTasks` اجرا می‌کند.
 
 ### جریان خواندن: سؤال تا پاسخ
 
@@ -93,11 +93,10 @@ sequenceDiagram
 
 ## مرزهای process
 
-در اجرای native معمولاً سه process داریم:
+در اجرای native کارفرما دو process برنامه داریم:
 
-1. **API:** route، retrieval و generation؛
-2. **Celery worker:** ingestionهای سنگین؛
-3. **Redis:** broker صف.
+1. **API:** route، retrieval، ingestion و generation؛
+2. **Web:** رابط کاربری.
 
 Oracle یک سرویس جداست. بعضی مدل‌های سنگین مانند reranker و PaddleOCR نیز در
 subprocess ایزوله اجرا می‌شوند تا crash یا کمبود حافظه، API را متوقف نکند.
@@ -122,10 +121,10 @@ claim run → پنهان‌کردن نسل فعال قبلی → ساخت کام
 
 ```text
 FastAPI + Oracle + مدل محلی
-Redis اختیاری؛ ingestion در BackgroundTasks
+INGESTION_EXECUTION_MODE=inline؛ بدون Redis/worker
 ```
 
-### اجرای پیشنهادی
+### اجرای distributed اختیاری
 
 ```text
 FastAPI + Celery worker + Redis + Oracle
@@ -133,9 +132,11 @@ FastAPI + Celery worker + Redis + Oracle
 Tesseract/Docling/Paddle بر اساس نیاز
 ```
 
+این حالت برای نصب کارفرمای فعلی انتخاب نشده است.
+
 ### چیزی که این پروژه نیست
 
-- frontend کامل ندارد؛ Swagger یا client جدا استفاده می‌شود؛
+- frontend در repository جداگانهٔ `pars-rag-web` نگهداری می‌شود؛
 - multi-tenant authentication ندارد؛ owner از `LOCAL_OWNER_ID` می‌آید؛
 - Oracle داخل Compose ساخته نمی‌شود؛ باید جدا فراهم شود؛
 - object storage ابری مسیر فعال اصلی نیست؛ uploadها در storage محلی هستند.

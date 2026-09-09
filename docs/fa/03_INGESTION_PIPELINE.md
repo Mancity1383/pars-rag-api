@@ -127,15 +127,16 @@ relational برای سؤال‌هایی مانند «جمع فروش هر ماه
 
 ```mermaid
 flowchart LR
-    Upload --> Delay["Celery .delay"]
-    Delay -->|Redis سالم| Worker["Celery worker"]
-    Delay -->|خطای broker| BG["FastAPI BackgroundTasks"]
-    Worker --> Process["process_document"]
+    Upload --> Mode{"INGESTION_EXECUTION_MODE"}
+    Mode -->|inline| BG["FastAPI BackgroundTasks"]
+    Mode -->|celery/auto اختیاری| Worker["Celery worker"]
     BG --> Process
+    Worker --> Process["process_document"]
 ```
 
-در fallback داخلی، restart شدن API job را قطع می‌کند و چند worker واقعی وجود
-ندارد. برای اسناد بزرگ Redis/Celery را اجرا کنید.
+در نصب کارفرما mode برابر `inline` است و Redis اصلاً probe نمی‌شود. restart
+شدن API job فعال را قطع می‌کند؛ تا پایان ingestion پنجرهٔ API را نبندید و
+فایل‌های بزرگ را یکی‌یکی بارگذاری کنید.
 
 ## رفتار هنگام خطا
 
@@ -149,7 +150,8 @@ flowchart LR
 
 - `DOCUMENT_UPLOAD_MAX_FILE_BYTES`
 - `LOCAL_STORAGE_DIR`
-- `REDIS_URL`
+- `INGESTION_EXECUTION_MODE=inline`
+- `REDIS_URL` فقط برای modeهای اختیاری `celery` و `auto`
 - `EMBEDDING_MODEL_PATH`, `EMBEDDING_DIMENSION`, `EMBEDDING_PROFILE`
 - `SUMMARY_ENABLED`, `SUMMARY_MIN_TOKENS`
 - `ENRICHMENT_BATCH_*`
