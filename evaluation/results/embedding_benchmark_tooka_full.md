@@ -2,7 +2,7 @@
 
 Generated: `2026-08-24T08:17:58.327640+00:00`
 
-Dataset: `D:\Python\Rag project\six-figure-rag-api\evaluation\datasets\famteb_persian_web`
+Dataset: `evaluation/datasets/famteb_persian_web`
 
 **Full-corpus evaluation.**
 

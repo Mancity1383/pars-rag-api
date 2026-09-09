@@ -115,20 +115,20 @@ Run the retained comparison from the repository root:
 & '..\.venv-paddleocr\Scripts\python.exe' evaluation\scripts\benchmark_pdf_preflight_predictors.py `
   --backends glyphrush,cascade-pp-doclayout-s `
   --runs 1 `
-  --output-json evaluation\results\pdf_preflight_cascade_benchmark.json `
-  --output-markdown evaluation\results\pdf_preflight_cascade_benchmark.md
+  --output-json evaluation\results\pdf_preflight_predictor_benchmark.json `
+  --output-markdown evaluation\results\pdf_preflight_predictor_benchmark.md
 ```
 
-Current local GPU benchmark result on 32 PDFs / 2,120 pages, with 13 accepted
+Current retained local benchmark result on 32 PDFs / 2,120 pages, with 13 accepted
 human routing labels:
 
 | Predictor | Exact | Under-route | Over-route | Weighted loss | Vision pages | Median ms/page |
 |---|---:|---:|---:|---:|---:|---:|
-| GlyphRush | 38.5% | 3 | 5 | 17 | 0 | 6.825 |
-| Cascade + PP-DocLayout-S | 84.6% | 0 | 2 | 2 | 79 (3.7%) | 39.306 |
+| GlyphRush | 53.8% | 1 | 5 | 9 | 0 | 6.629 |
+| Cascade + PP-DocLayout-S | 84.6% | 0 | 2 | 2 | 79 (3.7%) | 50.180 |
 
-Exact route accuracy improved by 46.1 percentage points and all three unsafe
-under-routes were removed. The remaining two misses are conservative
+In the current policy, exact route accuracy improved by 30.8 percentage points
+and the remaining unsafe under-route was removed. The two misses are conservative
 `layout -> fallback` decisions on image-only forms that GlyphRush marks as
 requiring OCR; the cascade intentionally refuses to downgrade those pages.
 
@@ -136,6 +136,11 @@ This is still a purposive 13-page pilot with no `native_fast` Gold examples.
 It validates the safety logic but is not a final population estimate. Expand
 the Gold set with native/simple pages and repeat the document-disjoint
 benchmark before claiming general accuracy in a paper.
+
+The earlier predictor-selection run compared pdf-inspector with a previous
+GlyphRush policy. Its values are retained as historical context in the
+[research status document](../evaluation/PARSING_ROUTER_RESEARCH_2026.md),
+not as a directly comparable row in the current table.
 
 ## Failure behavior
 

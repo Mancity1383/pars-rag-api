@@ -27,11 +27,13 @@ RAG آشنا نیستید از شمارهٔ صفر شروع کنید. هر فص�
 
 - [نصب صفر تا صد](../SETUP_FA.md)
 - [کتابخانه‌ها، مدل‌ها و profileهای نصب](../DEPENDENCIES_FA.md)
+- [مزیت‌های پروژه برای اسناد فارسی](../PERSIAN_RAG_ADVANTAGES_FA.md)
 - [مسیریابی PDF](../pdf-preflight-routing.md)
 - [ورود تصویر و انتخاب OCR](../IMAGE_INGESTION.md)
 - [Chunking کد Python و SQL](../CODE_CHUNKING.md)
 - [Oracle HNSW](../oracle-hnsw.md)
 - [راهنمای evaluation](../../evaluation/README.md)
+- [برنامه و وضعیت مقالهٔ Parser Router](../../evaluation/PARSING_ROUTER_RESEARCH_2026.md)
 - [نتایج آزمون واقعی Spreadsheet Text-to-SQL](../../evaluation/results/spreadsheet_text_to_sql_real_smoke.md)
 
 ## نقشهٔ خیلی کوتاه پروژه

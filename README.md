@@ -135,5 +135,11 @@ docs/                       subsystem and setup documentation
 See [docs/SETUP_FA.md](docs/SETUP_FA.md) for hardware guidance, Oracle setup,
 OCR profiles, troubleshooting, and the complete first-run checklist.
 
+برای مقایسهٔ قابلیت‌های فارسی با پروژه‌های موجود،
+[مزیت‌های Pars RAG برای زبان فارسی](docs/PERSIAN_RAG_ADVANTAGES_FA.md) و برای
+موضوع، شواهد و قدم‌های باقی‌ماندهٔ مقاله،
+[برنامهٔ پژوهشی ParsIngest-RAG](evaluation/PARSING_ROUTER_RESEARCH_2026.md) را
+ببینید.
+
 The latest reviewed real-workbook Text-to-SQL results are documented in
 [evaluation/results/spreadsheet_text_to_sql_real_smoke.md](evaluation/results/spreadsheet_text_to_sql_real_smoke.md).

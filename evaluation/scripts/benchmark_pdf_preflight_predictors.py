@@ -274,14 +274,19 @@ def _select_winner(results: list[dict[str, Any]]) -> tuple[str, str]:
 
 
 def _markdown(report: dict[str, Any]) -> str:
+    gold_path = Path(str(report["gold"]))
+    try:
+        displayed_gold = gold_path.resolve().relative_to(PROJECT_ROOT.resolve()).as_posix()
+    except ValueError:
+        displayed_gold = gold_path.as_posix()
     lines = [
-        "# PDF preflight predictor benchmark",
+        "# گزارش canonical ارزیابی PDF preflight predictor",
         "",
-        f"Winner: **{report['winner']}** — {report['winner_reason']}.",
+        f"برنده: **{report['winner']}** — {report['winner_reason']}.",
         "",
-        f"Gold labels: `{report['gold']}`",
+        f"برچسب‌های Gold: `{displayed_gold}`",
         "",
-        "| Backend | Docs | Pages | Vision pages | Exact route accuracy | Under-routed | Weighted loss | Median ms/page | P95 ms/page | Errors |",
+        "| Backend | PDF | صفحه | صفحهٔ visual | Exact route | Under-route | Weighted loss | Median ms/page | P95 ms/page | خطا |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for result in report["results"]:
@@ -306,21 +311,21 @@ def _markdown(report: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## Selection rule",
+            "## قانون انتخاب",
             "",
             (
-                "Under-routing is penalized 4× per route level and over-routing 1×. "
-                "Lowest loss wins; when total losses differ by at most one point, "
-                "the lower median end-to-end latency per page wins."
+                "هر سطح under-route چهار واحد و هر سطح over-route یک واحد "
+                "جریمه دارد. کمترین loss برنده است؛ اگر اختلاف حداکثر یک "
+                "واحد باشد، median latency کمتر برنده می‌شود."
             ),
             "",
-            "## Important limitation",
+            "## محدودیت علمی",
             "",
             (
-                "The route requirements come from one accepted human annotation. "
-                "They remove the circular parser-utility proxy, but they do not "
-                "provide inter-annotator agreement and are not parser-output "
-                "accuracy scores."
+                "route requirement از ۱۳ صفحهٔ هدفمند با یک annotation انسانی "
+                "پذیرفته‌شده می‌آید. IAA موجود نیست، هیچ native_fast Gold در "
+                "این نمونه نیست و این اعداد parser-output accuracy یا برآورد "
+                "جمعیت PDFها نیستند."
             ),
             "",
         ]

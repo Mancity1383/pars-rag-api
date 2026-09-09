@@ -1,30 +1,62 @@
-# PDF preflight predictor benchmark
+# گزارش canonical ارزیابی PDF preflight predictor
 
-Winner: **cascade-pp-doclayout-s** - lower cost-sensitive routing loss.
+این فایل تنها گزارش نگهداری‌شده برای اجرای فعلی predictor صفحه‌ای است. تاریخچهٔ
+مرحلهٔ pdf-inspector و GlyphRush قدیمی در
+[`../PARSING_ROUTER_RESEARCH_2026.md`](../PARSING_ROUTER_RESEARCH_2026.md)
+ثبت شده است.
 
-Gold labels: `evaluation/annotation/pdf_parser_pilot_v1/gold/annotator_a.gold.jsonl`
+## نتیجهٔ فعلی
 
-| Backend | Docs | Pages | Vision pages | Exact route accuracy | Under-routed | Weighted loss | Median ms/page | P95 ms/page | Errors |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| glyphrush | 32 | 2120 | 0 | 38.5% | 3 | 17 | 6.825 | 27.827 | 0 |
-| cascade-pp-doclayout-s | 32 | 2120 | 79 | 84.6% | 0 | 2 | 39.306 | 119.074 | 0 |
+برندهٔ production pilot: **GlyphRush + PP-DocLayout-S cascade**، به‌دلیل
+کمترین cost-sensitive routing loss و حذف under-route روی gold موجود.
 
-## Selection rule
+دادهٔ ارزیابی route:
+`evaluation/annotation/pdf_parser_pilot_v1/gold/annotator_a.gold.jsonl`
 
-Under-routing is penalized 4x per route level and over-routing 1x. Lowest loss
-wins; when total losses differ by at most one point, lower steady-state median
-latency wins.
+## نتیجهٔ اجرای فعلی
 
-## Interpretation
+این اجرا یک pass اندازه‌گیری‌شده روی ۳۲ PDF و ۲٬۱۲۰ صفحه داشته است.
 
-The cascade removed all three unsafe under-routes. Its two remaining misses
-are conservative `layout -> fallback` decisions for image-only forms marked as
-requiring OCR. Visual inference was limited to 79 of 2,120 pages (3.7%).
+| Backend | Exact روی ۱۳ Gold | Under | Over | Weighted loss | Vision pages | Median ms/page | P95 ms/page |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| GlyphRush اصلاح‌شده | 53.8% | 1 | 5 | 9 | 0 | 6.629 | 28.653 |
+| GlyphRush + PP-DocLayout-S | 84.6% | 0 | 2 | 2 | 79 (3.7%) | 50.180 | 126.754 |
 
-## Important limitation
+cascade روی ۱۱ صفحه از ۱۳ صفحه route دقیق داد و under-route نداشت. دو خطای
+باقی‌مانده تصمیم محافظه‌کارانهٔ `layout -> fallback` برای فرم‌های تصویری
+بودند. visual model فقط روی ۷۹ صفحه از ۲٬۱۲۰ صفحه اجرا شد.
 
-The route requirements come from one accepted human annotation containing 13
-purposively selected hard pages and no `native_fast` Gold examples. They are
-not parser-output accuracy scores and do not provide inter-annotator agreement
-or a population-level estimate. The benchmark used one measured corpus pass;
-repeat with more runs after expanding the Gold set.
+## قانون انتخاب
+
+- هر یک سطح under-route، چهار واحد جریمه دارد.
+- هر یک سطح over-route، یک واحد جریمه دارد.
+- کمترین weighted loss برنده است.
+- اگر اختلاف loss حداکثر یک واحد باشد، median latency کمتر tie-break است.
+
+این قانون عمداً خطای ناامن را پرهزینه‌تر از استفادهٔ محافظه‌کارانه از parser
+سنگین می‌داند.
+
+## محدودیت علمی
+
+- route requirement فقط از ۱۳ صفحهٔ purposefully hard با یک annotation انسانی
+  پذیرفته‌شده آمده است.
+- هیچ نمونهٔ `native_fast` در همین human-gold وجود ندارد؛ بنابراین accuracy
+  گزارش‌شده برآورد جمعیت corpus نیست.
+- route accuracy دقت متن، جدول یا پاسخ RAG نیست.
+- مرحلهٔ دوم فقط یک pass دارد و latency باید با ۳ تا ۵ اجرای warm و گزارش
+  سخت‌افزار تکرار شود.
+- برای مقاله باید ۴۰ صفحهٔ ثابت، metricهای reference-based و downstream QA
+  استفاده شوند.
+
+## بازتولید
+
+```powershell
+& '..\.venv-paddleocr\Scripts\python.exe' evaluation\scripts\benchmark_pdf_preflight_predictors.py `
+  --backends glyphrush,cascade-pp-doclayout-s `
+  --runs 3 `
+  --output-json evaluation/results/pdf_preflight_predictor_benchmark.json `
+  --output-markdown evaluation/results/pdf_preflight_predictor_benchmark.md
+```
+
+اجرای تازه، فایل Markdown را بازتولید می‌کند؛ پیش از commit باید نسخهٔ مدل،
+device، dependencyها و مشخصات سخت‌افزار به metadata گزارش افزوده شوند.

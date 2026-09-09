@@ -1,5 +1,16 @@
 # RAG evaluation
 
+گزارش‌های نگهداری‌شده و canonical عبارت‌اند از:
+
+- [برنامه و وضعیت پژوهش Parser Router](PARSING_ROUTER_RESEARCH_2026.md)
+- [پایلوت parser نسخهٔ ۲](results/pdf_parser_pilot_v2.md)
+- [benchmark واحد preflight predictor](results/pdf_preflight_predictor_benchmark.md)
+- [benchmark کامل embedding فارسی](results/embedding_benchmark_tooka_full.md)
+- [آزمون واقعی Spreadsheet Text-to-SQL](results/spreadsheet_text_to_sql_real_smoke.md)
+
+گزارش smoke embedding، پایلوت parser نسخهٔ ۱ و گزارش جداگانهٔ cascade حذف
+شده‌اند؛ نتیجه‌های معتبر یا تاریخی لازم در فایل‌های بالا ادغام شده‌اند.
+
 Install the reproducible development profile before running evaluation or
 parser benchmarks. It includes the runtime, Docling, test tools, and the
 `evaluation` dependency group:
@@ -257,16 +268,16 @@ collects an OCR-first Tesseract outcome and checkpoints after every document:
 ```powershell
 .\.venv\Scripts\python.exe -m evaluation.scripts.collect_pdf_router_dataset `
   --selection-manifest evaluation/datasets/pdf_parser_pilot_v1.selection.json `
-  --output evaluation/datasets/pdf_parser_pilot_v1.jsonl `
+  --output evaluation/datasets/pdf_parser_pilot_v2.jsonl `
   --languages fas,eng `
   --parsers adaptive,docling,tesseract `
   --per-page-timing `
   --resume
 
 .\.venv\Scripts\python.exe -m evaluation.scripts.summarize_pdf_parser_pilot `
-  --input evaluation/datasets/pdf_parser_pilot_v1.jsonl `
-  --output-json evaluation/results/pdf_parser_pilot_v1.json `
-  --output-markdown evaluation/results/pdf_parser_pilot_v1.md
+  --input evaluation/datasets/pdf_parser_pilot_v2.jsonl `
+  --output-json evaluation/results/pdf_parser_pilot_v2.json `
+  --output-markdown evaluation/results/pdf_parser_pilot_v2.md
 ```
 
 The selection file is purposive and the resulting utility is still an
