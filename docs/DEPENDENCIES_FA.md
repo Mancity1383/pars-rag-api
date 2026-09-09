@@ -5,13 +5,15 @@
 را جداگانه با `pip install` نصب نکنید؛ اسکریپت bootstrap از روی
 `pyproject.toml` و `poetry.lock` محیط تکرارپذیر می‌سازد.
 
-## مسیر طلایی نصب در Windows
+## مسیر طلایی نصب کامل در Windows
 
-در PowerShell و ریشهٔ repository:
+نسخه‌ها، مسیر CPU، مسیر RTX 4060 و تنظیم Oracle در
+[راهنمای نصب صفر تا صد](SETUP_FA.md) آمده‌اند. در PowerShell و ریشهٔ repository
+ابتدا preflight بدون تغییر و سپس نصب کامل را اجرا کنید:
 
 ```powershell
-py -3.12 --version
-py -3.12 scripts/bootstrap.py --profile standard --models required
+.\scripts\setup_full_windows.ps1 -Hardware cpu -PreflightOnly
+.\scripts\setup_full_windows.ps1 -Hardware cpu
 ```
 
 فرمان دوم این کارها را خودکار انجام می‌دهد:
@@ -21,7 +23,7 @@ py -3.12 scripts/bootstrap.py --profile standard --models required
 3. نصب نسخه‌های قفل‌شده از `poetry.lock`؛
 4. اجرای `pip check` برای کشف ناسازگاری packageها؛
 5. ساخت `.env` از `.env.sample`، فقط اگر `.env` وجود نداشته باشد؛
-6. دانلود مدل embedding، reranker و citation NLI؛
+6. دانلود مدل embedding، reranker، citation NLI، DeepDoc و PP-DocLayout-S؛
 7. اجرای بررسی آمادگی پروژه.
 
 بعد از bootstrap، همیشه commandهای Python را با interpreter پروژه اجرا کنید:
@@ -90,12 +92,12 @@ profile کتابخانه‌ها و گزینهٔ مدل مستقل از یکدی�
 | `--models none` | هیچ مدل جدیدی دانلود نمی‌شود |
 | `--models embedding` | فقط Tooka embedding |
 | `--models required` | embedding + BGE reranker + multilingual citation NLI |
-| `--models all` | required + وزن‌های DeepDoc |
+| `--models all` | required + وزن‌های DeepDoc + مدل PP-DocLayout-S |
 
-`required` انتخاب صحیح برای اجرای کامل retrieval و citation است. reranker در
-این پروژه بخشی از قرارداد runtime است، نه یک قابلیت قابل خاموش‌کردن. گزینهٔ
-`all` مدل `PP-DocLayout-S` را دانلود نمی‌کند؛ آن مدل متعلق به محیط جداگانهٔ
-Paddle است که پایین توضیح داده شده است.
+`required` انتخاب صحیح برای retrieval و citation است. reranker در این پروژه
+بخشی از قرارداد runtime است، نه یک قابلیت قابل خاموش‌کردن. گزینهٔ `all` همهٔ
+artifactهای مدل مدیریت‌شدهٔ پروژه، از جمله `PP-DocLayout-S` pinشده، را دانلود
+می‌کند؛ runtime Paddle همچنان به دلیل ناسازگاری احتمالی با Torch در venv جداست.
 
 ## کتابخانه‌های اصلی و مسئولیت آن‌ها
 
@@ -126,7 +128,7 @@ Paddle با stack اصلی Torch/Unstructured محدودیت‌های نسخه�
 
 ```powershell
 .\scripts\setup_paddleocr_cpu.ps1
-.\.venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='PaddlePaddle/PP-DocLayout-S', local_dir='models/paddlex/official_models/PP-DocLayout-S')"
+.\.venv\Scripts\python.exe scripts\download_models.py paddle-layout
 ```
 
 اسکریپت اول به‌صورت پیش‌فرض محیط `..\.venv-paddleocr` را با نسخه‌های pinشدهٔ
@@ -136,10 +138,13 @@ Paddle با stack اصلی Torch/Unstructured محدودیت‌های نسخه�
 
 ```powershell
 .\scripts\setup_paddleocr_gpu.ps1 -Cuda cu126
+.\scripts\setup_torch_gpu.ps1
 ```
 
-این دو اسکریپت را روی یک venv به‌دنبال هم اجرا نکنید؛ یکی از CPU یا GPU را
-انتخاب کنید. اگر دربارهٔ سازگاری driver/CUDA مطمئن نیستید، CPU انتخاب امن است.
+یکی از runtimeهای CPU یا GPU Paddle را انتخاب کنید. اسکریپت GPU پیش از تغییر
+venv، وجود GPU و حداقل driver را بررسی می‌کند و پس از نصب یک tensor واقعی را
+روی GPU اجرا می‌کند. `setup_torch_gpu.ps1` نیز wheel رسمی Torch CUDA 12.6 را
+داخل `.venv` اصلی نصب و مستقل صحت‌سنجی می‌کند.
 مسیرهای زیر در `.env` باید با محیط واقعی هماهنگ باشند:
 
 ```dotenv

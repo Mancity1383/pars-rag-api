@@ -61,7 +61,7 @@ minor-version warning.
 Download the official PP-DocLayout-S snapshot into the configured project path:
 
 ```powershell
-.\.venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='PaddlePaddle/PP-DocLayout-S', local_dir='models/paddlex/official_models/PP-DocLayout-S')"
+.\.venv\Scripts\python.exe scripts\download_models.py paddle-layout
 ```
 
 The resulting directory is:

@@ -1,172 +1,371 @@
-# راهنمای کامل نصب و اجرای Pars RAG
+# راهنمای کامل نصب و اجرای Pars RAG در Windows
 
-این راهنما برای کسی نوشته شده که پروژه را تازه clone کرده و با ساختار آن آشنا
-نیست. مسیر پیشنهادی پروژه **Windows + Python 3.12** است؛ Docker نیز پشتیبانی
-می‌شود. هیچ‌کدام از اسکریپت‌های setup فایل `.env` موجود را بازنویسی نمی‌کنند.
+این سند مسیر مرجع نصب هر دو بخش پروژه، یعنی API و Web، روی یک سیستم Windows
+تازه است. دو مسیر آماده دارد:
 
-برای فهم معماری، ingestion، PDF/OCR، retrieval، context، citation، Text-to-SQL،
-امنیت و تست از [کتابچهٔ فارسی پروژه](fa/README.md) شروع کنید.
-فهرست دقیق packageها، profileها و دلیل هر dependency در
-[راهنمای کتابخانه‌ها](DEPENDENCIES_FA.md) آمده است.
+- نصب کامل CPU برای سیستم بدون NVIDIA؛
+- نصب کامل بهینه‌شده برای `RTX 4060 8GB` با CUDA 12.6.
 
-## 1. قبل از شروع چه چیزهایی لازم است؟
+«نصب کامل» در این راهنما یعنی runtime اصلی، همهٔ parserها، Docling، ابزارهای
+توسعه و evaluation، مدل embedding، reranker، citation NLI، DeepDoc،
+PP-DocLayout-S، محیط جداگانهٔ PaddleOCR و frontend نصب می‌شوند. Oracle، درایور
+NVIDIA و کلید LLM به تصمیم و اطلاعات صاحب سیستم نیاز دارند و خودکار نصب یا
+تغییر داده نمی‌شوند.
 
-### اجزای اجباری
+برای شناخت اجزا به [کتابچهٔ فارسی معماری](fa/README.md) و برای دلیل هر package
+به [راهنمای dependencyها](DEPENDENCIES_FA.md) مراجعه کنید.
 
-| مورد | نسخه/وضعیت | چرا لازم است؟ |
-|---|---|---|
-| Git | نسخهٔ جدید | دریافت و مدیریت کد |
-| Python | دقیقاً 3.12.x، 64-bit | محیط مرجع پروژه |
-| Oracle Database | نسخه‌ای با نوع `VECTOR`؛ ترجیحاً Oracle 23ai | ذخیرهٔ پروژه، chunk، embedding و Oracle Text |
-| فضای دیسک | حداقل 8 GB؛ برای profile کامل 15 GB | dependencyها و مدل‌ها |
-| RAM | حداقل 8 GB؛ پیشنهاد 16 GB | مدل embedding و parserها |
-| کلید LLM | API سازگار با OpenAI | تولید پاسخ و enrichment |
+## 1. سیستم مرجع و نسخه‌های لازم
 
-مدل embedding تقریباً 1.4 GB است و به‌صورت خودکار از Hugging Face دانلود
-می‌شود. این مدل داخل Git قرار نمی‌گیرد.
+مسیر اصلی و تست‌شده، `Windows 11 x64` است. از Windows Server، Python 32-bit و
+WSL برای اجرای native این راهنما استفاده نکنید.
 
-### اجزای پیشنهادی یا اختیاری
+| جزء | نسخهٔ مرجع | وضعیت |
+|---|---:|---|
+| Windows | Windows 11 23H2 یا جدیدتر، x64 | الزامی |
+| PowerShell | 5.1 یا 7.4+ | الزامی |
+| Git for Windows | 2.40+، x64 | الزامی |
+| Python | **3.12.x x64**؛ پیشنهاد 3.12.14 | الزامی و انحصاری |
+| Python Launcher | فرمان `py` همراه Python | الزامی |
+| Node.js | **24.20.0 LTS** | برای Web الزامی |
+| npm | 11.19.0؛ همراه Node بالا | برای Web الزامی |
+| Oracle AI Database | Free 26ai یا 23ai RU 23.6+ با `COMPATIBLE >= 23.6` | الزامی |
+| Docker Desktop | نسخهٔ Stable فعلی با WSL 2 | برای Redis پیشنهادی |
+| Redis | 7؛ image پروژه `redis:7-alpine` | برای worker پیشنهادی |
+| Tesseract | 5.x با زبان‌های `fas` و `eng` | برای OCR پیشنهادی |
+| Poppler | نسخه‌ای که `pdftoppm` دارد | برای PDF پیشنهادی |
+| NVIDIA Driver | **560.76+**؛ ترجیحاً آخرین Studio Driver | مسیر RTX |
+| CUDA Toolkit | نصب جداگانه لازم نیست | مسیر RTX |
+| PyTorch | 2.13.0 + CUDA 12.6 | توسط اسکریپت نصب می‌شود |
+| PaddlePaddle GPU | 3.3.0 + CUDA 12.6 | توسط اسکریپت نصب می‌شود |
+| PaddleOCR / PaddleX | 3.7.0 / 3.7.2 | توسط اسکریپت نصب می‌شود |
 
-| مورد | وضعیت | کاربرد |
-|---|---|---|
-| Redis | پیشنهادی | صف ingestion برای Celery |
-| Docker Desktop | اختیاری | اجرای سادهٔ Redis/API/worker |
-| Tesseract با زبان‌های `fas` و `eng` | پیشنهادی | OCR صفحات scan و تصاویر |
-| Poppler | پیشنهادی | fallbackهای PDF و Unstructured |
-| Docling | اختیاری | parser سنگین‌تر برای layout پیچیده |
-| PaddleOCR + PP-DocLayout-S | اختیاری | OCR/layout در صفحات نامطمئن |
-| NVIDIA GPU | اختیاری | سرعت بیشتر؛ اجرای CPU کاملاً پشتیبانی می‌شود |
+نسخه‌های Python پروژه از `poetry.lock`، نسخه‌های frontend از
+`package-lock.json` و نسخه‌های Paddle از اسکریپت جداگانه pin شده‌اند. Node 20
+دیگر انتخاب مناسبی نیست؛ فایل `.nvmrc` پروژه روی Node 24.20.0 LTS قرار دارد.
 
-Oracle داخل `docker-compose.yml` نیست، چون پایگاه اصلی و schema آن باید آگاهانه
-توسط صاحب پروژه فراهم شود. Redis داخل Compose قرار دارد.
+### منابع سخت‌افزاری
 
-## 2. نصب خودکار در Windows
+| profile | RAM | فضای خالی پیش از نصب | GPU |
+|---|---:|---:|---|
+| CPU کامل | حداقل 16GB، بهتر 24GB | حداقل 40GB | لازم نیست |
+| RTX 4060 کامل | حداقل 16GB، بهتر 32GB | حداقل 48GB | 8GB VRAM |
 
-PowerShell را در ریشهٔ پروژه باز کنید:
+فضای بالا محافظه‌کارانه است و cache دانلود، venvها، مدل‌ها و frontend را نیز
+پوشش می‌دهد. فایل‌های مدل اصلی حدود 4.3GB هستند؛ dependencyهای Docling، Torch،
+Paddle و cacheها بخش بزرگ باقی‌مانده را مصرف می‌کنند.
+
+## 2. نصب نرم‌افزارهای پایه روی سیستم تازه
+
+نصب‌کننده‌ها را فقط از منابع رسمی بگیرید:
+
+- Python 3.12 x64: <https://www.python.org/downloads/windows/>
+- Node.js 24.20.0: <https://nodejs.org/download/release/v24.20.0/>
+- Git for Windows: <https://git-scm.com/download/win>
+- Docker Desktop: <https://docs.docker.com/desktop/setup/install/windows-install/>
+- NVIDIA Driver: <https://www.nvidia.com/Download/index.aspx>
+- Oracle AI Database Free: <https://www.oracle.com/database/free/get-started/>
+
+هنگام نصب Python، گزینه‌های **Python Launcher** و افزودن Python به PATH را
+فعال کنید. Node را از installer x64 نسخهٔ 24.20.0 نصب کنید. پس از نصب‌ها یک
+PowerShell تازه باز و این فرمان‌ها را اجرا کنید:
 
 ```powershell
-cd "D:\path\to\six-figure-rag-api"
 py -3.12 --version
+py -3.12 -c "import platform; print(platform.architecture()[0])"
+git --version
+node --version
+npm --version
+docker version
 ```
 
-خروجی باید با `Python 3.12` شروع شود. سپس یکی از profileها را انتخاب کنید.
+خروجی‌های مهم باید `Python 3.12.x`، `64bit`، `v24.20.0` و npm `11.19.x` باشند.
+وجود Visual C++ Redistributable 2015–2022 x64 نیز برای wheelهای Windows توصیه
+می‌شود؛ معمولاً Windows یا Docker Desktop آن را از قبل نصب کرده‌اند.
 
-### profile استاندارد و پیشنهادی
+### فقط برای RTX 4060
+
+آخرین NVIDIA Studio Driver سازگار با کارت را نصب و سیستم را restart کنید. سپس:
 
 ```powershell
-py -3.12 scripts/bootstrap.py --profile standard --models required
+nvidia-smi
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
 ```
 
-این فرمان:
+باید نام GPU، حدود 8192MiB VRAM و driver نسخهٔ 560.76 یا جدیدتر دیده شود.
+**CUDA Toolkit، cuDNN و Visual Studio CUDA extension را جداگانه نصب نکنید.**
+wheelهای رسمی PyTorch و Paddle runtime لازم را داخل venv خودشان می‌آورند؛ نصب
+Toolkit سیستمی برای این پروژه فایده‌ای ندارد و فقط احتمال ناسازگاری را زیاد
+می‌کند.
 
-1. `.venv` را با Python 3.12 می‌سازد؛
-2. Poetry و dependencyهای runtime را نصب می‌کند؛
-3. اگر `.env` وجود نداشته باشد، آن را از `.env.sample` می‌سازد؛
-4. پوشه‌های runtime را می‌سازد؛
-5. مدل‌های Tooka، BGE reranker و NLI چندزبانهٔ citation را دانلود و کنترل می‌کند؛
-6. بررسی اولیهٔ محیط را اجرا می‌کند.
+## 3. دریافت دو repository
 
-این profile برای API و formatهای معمول کافی است، اما cascade کامل
-`GlyphRush + PP-DocLayout-S` به venv جداگانه و مدل بخش ۹ نیاز دارد. تا پیش از
-آماده‌کردن آن، strategyهای بعدی PDF همچنان fallback می‌شوند ولی page routing
-مقاله فعال نیست و setup check برای `pdf-preflight` خطا نشان می‌دهد.
-
-### profile کامل
+یک مسیر کوتاه و بدون دسترسی Administrator انتخاب کنید. نمونهٔ پیشنهادی:
 
 ```powershell
-py -3.12 scripts/bootstrap.py --profile full --models all
+New-Item -ItemType Directory -Path C:\ParsRAG -Force
+Set-Location C:\ParsRAG
+git clone https://github.com/Mancity1383/pars-rag-api.git
+git clone https://github.com/Mancity1383/pars-rag-web.git
 ```
 
-علاوه بر مدل‌های الزامی، Docling و مدل layout مربوط به DeepDoc را آماده می‌کند.
-دانلود profile کامل چند گیگابایت است و برای PDFهای ساده لازم نیست.
+ساختار نهایی باید این باشد:
 
-### profile توسعه
+```text
+C:\ParsRAG\
+├── pars-rag-api\
+└── pars-rag-web\
+```
+
+پروژه را داخل `C:\Windows`، `Program Files`، پوشهٔ Python سیستمی، OneDrive یا
+یک پوشهٔ نیازمند Administrator قرار ندهید.
+
+## 4. پیش‌بررسی بدون تغییر سیستم
+
+ابتدا فقط preflight را اجرا کنید. این فرمان package نصب نمی‌کند، فایل نمی‌سازد
+و چیزی را حذف نمی‌کند.
+
+### CPU
 
 ```powershell
-py -3.12 scripts/bootstrap.py --profile dev --models required
+Set-Location C:\ParsRAG\pars-rag-api
+.\scripts\setup_full_windows.ps1 `
+  -Hardware cpu `
+  -WebPath C:\ParsRAG\pars-rag-web `
+  -PreflightOnly
 ```
 
-این profile ابزارهای test/lint/type-check و dependencyهای benchmark/evaluation
-را نیز نصب می‌کند. wrapper معادل PowerShell:
+### RTX 4060
 
 ```powershell
-.\scripts\setup.ps1 -Profile dev -Models required
+Set-Location C:\ParsRAG\pars-rag-api
+.\scripts\setup_full_windows.ps1 `
+  -Hardware rtx4060 `
+  -WebPath C:\ParsRAG\pars-rag-web `
+  -PreflightOnly
 ```
 
-اسکریپت idempotent است؛ اجرای دوباره dependencyها را sync می‌کند و downloadهای
-ناتمام را resume می‌کند. `.env` قبلی حفظ می‌شود.
-
-> اگر می‌خواهید فرمان‌های Ruff و Mypy این راهنما را اجرا کنید، از profile
-> `dev` استفاده کنید. profileهای `standard` و `full` ابزارهای گروه dev را نصب
-> نمی‌کنند. `full` فقط dependency اختیاری Docling را به runtime اضافه می‌کند.
-
-## 3. ابزارهای OCR در Windows
-
-برای نصب خودکار Tesseract و Poppler با `winget`:
+preflight نسخه و معماری Python، Git، Node/npm، RAM، فضای دیسک و در مسیر GPU
+نام کارت، VRAM و driver را کنترل می‌کند. اگر PowerShell اجرای script محلی را
+مسدود کرد، فقط برای همان پنجره اجازه بدهید و preflight را تکرار کنید:
 
 ```powershell
-.\scripts\install_system_tools.ps1
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
-پس از پایان، یک PowerShell جدید باز و بررسی کنید:
+این تغییر با بستن PowerShell از بین می‌رود و policy سراسری Windows را تغییر
+نمی‌دهد.
+
+## 5. نصب کامل خودکار
+
+### مسیر A: سیستم CPU
 
 ```powershell
-tesseract --version
-tesseract --list-langs
-pdftoppm -v
+Set-Location C:\ParsRAG\pars-rag-api
+.\scripts\setup_full_windows.ps1 `
+  -Hardware cpu `
+  -WebPath C:\ParsRAG\pars-rag-web `
+  -InstallSystemTools
 ```
 
-در فهرست زبان‌های Tesseract باید `fas` و `eng` وجود داشته باشند. اگر `fas`
-نصب نشده است، Persian traineddata را از مخزن رسمی Tesseract نصب یا مسیر آن را
-با `TESSDATA_PREFIX` در `.env` مشخص کنید. نبودن این ابزارها API را متوقف
-نمی‌کند، ولی کیفیت OCR و بعضی fallbackها کمتر می‌شود.
+### مسیر B: RTX 4060 8GB
 
-در Linux/Debian:
-
-```bash
-sudo apt-get update
-sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng libmagic1
-python3.12 scripts/bootstrap.py --profile standard --models required
+```powershell
+Set-Location C:\ParsRAG\pars-rag-api
+.\scripts\setup_full_windows.ps1 `
+  -Hardware rtx4060 `
+  -WebPath C:\ParsRAG\pars-rag-web `
+  -InstallSystemTools
 ```
 
-## 4. تنظیم فایل `.env`
+`-InstallSystemTools` نصب Tesseract و Poppler از source مشخص `winget` را درخواست
+می‌کند. اگر این دو قبلاً نصب باشند، نسخهٔ موجود را تغییر یا upgrade نمی‌دهد.
+اگر آن‌ها را دستی نصب کرده‌اید، این flag را حذف کنید.
 
-فایل `.env` محرمانه است و نباید commit شود. حداقل این مقادیر را تکمیل کنید:
+نصب کامل این کارها را به‌ترتیب انجام می‌دهد:
+
+1. همهٔ پیش‌شرط‌ها را قبل از هر تغییر بررسی می‌کند؛
+2. `.venv` اصلی را با Python 3.12 می‌سازد؛
+3. dependencyهای profile `dev` را دقیقاً از `poetry.lock` نصب می‌کند؛
+4. مدل‌های pinشدهٔ embedding، reranker، NLI، DeepDoc و PP-DocLayout-S را دانلود
+   و اندازه/config آن‌ها را کنترل می‌کند؛
+5. محیط جداگانهٔ `C:\ParsRAG\.venv-paddleocr` را می‌سازد؛
+6. در مسیر RTX، wheel رسمی CUDA 12.6 برای Torch و Paddle را نصب و ضرب ماتریسی
+   واقعی روی GPU اجرا می‌کند؛
+7. در مسیر CPU، سلامت tensor CPU محیط Paddle را کنترل می‌کند؛
+8. `.env` را فقط اگر وجود نداشته باشد از `.env.sample` می‌سازد؛
+9. `.env.local` فرانت را فقط اگر وجود نداشته باشد می‌سازد؛
+10. frontend را با `npm ci` از lock file نصب و lint/type-check می‌کند؛
+11. check نهایی API را اجرا می‌کند.
+
+مدت و حجم دانلود به اینترنت بستگی دارد. اگر اتصال قطع شد، همان فرمان را دوباره
+اجرا کنید؛ downloadهای Hugging Face resume می‌شوند و فایل تنظیمات موجود
+بازنویسی نمی‌شود.
+
+### نصب اجزا به‌صورت جداگانه
+
+اگر نصب یک‌مرحله‌ای نخواستید، معادل آن این فرمان‌هاست:
+
+```powershell
+Set-Location C:\ParsRAG\pars-rag-api
+py -3.12 scripts/bootstrap.py --profile dev --models all
+
+# یکی از این دو:
+.\scripts\setup_paddleocr_cpu.ps1
+.\scripts\setup_paddleocr_gpu.ps1 -Cuda cu126
+
+# فقط مسیر GPU:
+.\scripts\setup_torch_gpu.ps1
+
+Set-Location C:\ParsRAG\pars-rag-web
+Copy-Item .env.sample .env.local
+npm ci
+npm run check
+```
+
+برای نصب runtime معمولی بدون ابزار مقاله/توسعه می‌توان به‌جای `dev` از
+`standard` استفاده کرد، اما برای تحویل کامل به کارفرما profile `dev` توصیه
+می‌شود.
+
+## 6. محدوده و ایمنی اسکریپت‌ها
+
+اسکریپت‌های setup برای سیستم تازه با این محدودیت‌ها طراحی شده‌اند:
+
+- پیش از نصب کامل، RAM، دیسک، نسخه‌ها و در GPU مسیر CUDA را بررسی می‌کنند؛
+- `.env` یا `.env.local` موجود را overwrite نمی‌کنند؛
+- مدل‌ها فقط زیر repository و packageها فقط داخل `.venv`های مدیریت‌شده نصب
+  می‌شوند؛
+- path ریشهٔ درایو، home کاربر و خود repository به‌عنوان venv رد می‌شود؛
+- محیط مجازی دلخواه موجود بدون marker مالکیت، خودکار تغییر داده نمی‌شود؛
+- دانلود Hugging Face روی commitهای immutable pin شده است؛
+- قبل از قبول مدل، فایل وزن با حداقل اندازهٔ واقعی و config JSON کنترل می‌شود؛
+- دانلود مدل‌ها قبل از شروع فضای آزاد را بررسی می‌کند؛
+- اسکریپت Tesseract/Poppler package موجود را حذف یا upgrade نمی‌کند؛
+- هیچ اسکریپتی Driver، CUDA Toolkit، Oracle، schema یا دادهٔ کاربر را حذف
+  نمی‌کند؛
+- `npm ci` فقط dependencyهای تولیدشدنی `node_modules` frontend را با lock file
+  همگام می‌کند و source code را تغییر نمی‌دهد.
+
+اسکریپت GPU فقط بعد از موفقیت `nvidia-smi` و کنترل driver وارد مرحلهٔ تغییر
+venv می‌شود. داخل venv اختصاصی Paddle، runtime CPU/GPU قبلی uninstall می‌شود تا
+دو runtime ناسازگار کنار هم نمانند؛ این عمل به Python سیستم یا `.venv` اصلی
+دست نمی‌زند.
+
+## 7. مدل‌هایی که خودکار دانلود می‌شوند
+
+| کاربرد | مخزن | revision ثابت | اندازهٔ تقریبی وزن |
+|---|---|---|---:|
+| embedding فارسی | `PartAI/Tooka-SBERT-V2-Large` | `b59682e…` | 1.41GB |
+| reranker چندزبانه | `BAAI/bge-reranker-v2-m3` | `953dc6f…` | 2.27GB |
+| citation NLI | `MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli` | `0a71e92…` | 428MB |
+| DeepDoc layout | `InfiniFlow/deepdoc` | `9c7aa2c…` | 76MB |
+| page layout | `PaddlePaddle/PP-DocLayout-S` | `8ac289e…` | 4.8MB |
+
+فرمان مستقل:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\download_models.py all
+```
+
+مدل‌های detection/recognition مربوط به PaddleOCR متن، با نام‌های ثابت
+`PP-OCRv5_mobile_det` و `arabic_PP-OCRv5_mobile_rec` هنگام اولین استفاده از
+backend محلی Paddle و فقط در صورتی که
+`PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=true` باشد، در cache تعیین‌شده دانلود
+می‌شوند. این دانلود متعلق به PaddleX است، نه Hugging Face.
+
+## 8. کامل‌کردن `.env` API
+
+فایل `C:\ParsRAG\pars-rag-api\.env` را باز کنید. حداقل مقادیر زیر باید واقعی
+شوند:
 
 ```dotenv
 LOCAL_OWNER_ID=local-user
 
 ORACLE_USER=pars_rag
-ORACLE_PASSWORD=یک_رمز_واقعی
-ORACLE_HOST=localhost
+ORACLE_PASSWORD=YOUR_REAL_PASSWORD
+ORACLE_HOST=127.0.0.1
 ORACLE_PORT=1521
-ORACLE_SERVICE_NAME=freepdb1
-ORACLE_SID=free
+ORACLE_SERVICE_NAME=FREEPDB1
+ORACLE_SID=FREE
 
-BLUEMINDS_API_KEY=کلید_واقعی
+BLUEMINDS_API_KEY=YOUR_REAL_KEY
 BLUEMINDS_BASE_URL=https://api.bluesminds.com/v1
 BLUEMINDS_CHAT_MODEL=meta/llama-3.3-70b-instruct
 
 EMBEDDING_MODEL_PATH=tooka_local_model
 EMBEDDING_MODEL_NAME=tooka-sbert-fa-large
 EMBEDDING_DIMENSION=1024
-EMBEDDING_DEVICE=auto
+RERANKER_MODEL=models/reranker/bge-reranker-v2-m3
+RERANKER_LOCAL_FILES_ONLY=true
+CITATION_NLI_MODEL=models/citation-nli/multilingual-MiniLMv2-L6-mnli-xnli
+CITATION_NLI_LOCAL_FILES_ONLY=true
 
 LOCAL_STORAGE_DIR=uploads
-REDIS_URL=redis://localhost:6379/0
+REDIS_URL=redis://127.0.0.1:6379/0
 ```
 
-نکات مهم:
+اگر provider دیگری با OpenAI API سازگار دارید، مقادیر provider را مطابق
+قرارداد همان سرویس تغییر دهید. `EMBEDDING_DIMENSION=1024` را برای Tooka Large
+تغییر ندهید؛ تغییر مدل یا dimension بعد از ingestion به re-index نیاز دارد.
 
-- اگر `ORACLE_SERVICE_NAME` مقدار دارد، برنامه آن را به SID ترجیح می‌دهد.
-- `EMBEDDING_DIMENSION=1024` باید با مدل Tooka Large هماهنگ بماند. تغییر مدل یا
-  profile بعد از ingestion به re-index نیاز دارد.
-- این نسخه single-user است؛ `LOCAL_OWNER_ID` هویت محلی ثابت را مشخص می‌کند و
-  سیستم login عمومی ندارد.
-- `CORS_ALLOWED_ORIGINS` را در deployment عمومی محدود کنید.
-- `.env.sample` شامل مقدار نمونه است؛ با آن chat واقعی کار نمی‌کند.
+### تنظیم پیشنهادی CPU
 
-### انتخاب OCR تصویر
+```dotenv
+EMBEDDING_DEVICE=cpu
+EMBEDDING_BATCH_SIZE=16
+RERANKER_DEVICE=cpu
+RERANKER_BATCH_SIZE=2
+CITATION_NLI_DEVICE=cpu
+
+PDF_PREFLIGHT_BACKEND=cascade
+PDF_PREFLIGHT_VISUAL_BACKEND=pp-doclayout-s
+PDF_PREFLIGHT_VISUAL_DEVICE=cpu
+PDF_PREFLIGHT_VISUAL_PYTHON=../.venv-paddleocr/Scripts/python.exe
+PDF_PREFLIGHT_VISUAL_MODEL_DIR=models/paddlex/official_models/PP-DocLayout-S
+DOCLING_DEVICE=cpu
+
+PADDLEOCR_LOCAL_ENABLED=true
+PADDLEOCR_LOCAL_DEVICE=cpu
+PADDLEOCR_LOCAL_REQUIRE_GPU=false
+PADDLEOCR_LOCAL_RECOGNITION_BATCH_SIZE=4
+PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=true
+```
+
+### تنظیم پیشنهادی RTX 4060 8GB
+
+این profile سرعت embedding، reranker و Paddle را بالا می‌برد، اما NLI و Docling
+را روی CPU نگه می‌دارد تا هنگام ingestion هم‌زمان VRAM پر نشود:
+
+```dotenv
+EMBEDDING_DEVICE=cuda
+EMBEDDING_BATCH_SIZE=16
+RERANKER_DEVICE=cuda
+RERANKER_BATCH_SIZE=2
+CITATION_NLI_DEVICE=cpu
+
+PDF_PREFLIGHT_BACKEND=cascade
+PDF_PREFLIGHT_VISUAL_BACKEND=pp-doclayout-s
+PDF_PREFLIGHT_VISUAL_DEVICE=gpu:0
+PDF_PREFLIGHT_VISUAL_PYTHON=../.venv-paddleocr/Scripts/python.exe
+PDF_PREFLIGHT_VISUAL_MODEL_DIR=models/paddlex/official_models/PP-DocLayout-S
+DOCLING_DEVICE=cpu
+DOCLING_BATCH_SIZE=1
+DOCLING_PAGE_BATCH_SIZE=2
+
+PADDLEOCR_LOCAL_ENABLED=true
+PADDLEOCR_LOCAL_DEVICE=gpu:0
+PADDLEOCR_LOCAL_REQUIRE_GPU=true
+PADDLEOCR_LOCAL_RECOGNITION_BATCH_SIZE=4
+PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=true
+```
+
+بعد از یک OCR موفق و کامل‌شدن cache مدل‌های Paddle، برای اجرای offline مقدار
+`PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=false` بگذارید. اگر CUDA OOM دیده شد،
+ابتدا `EMBEDDING_BATCH_SIZE=8` و سپس `RERANKER_DEVICE=cpu` را امتحان کنید؛ مدل
+تولید پاسخ در این معماری از API خارجی می‌آید و نباید روی همان 8GB VRAM load
+شود.
+
+### OCR تصویر
 
 ```dotenv
 IMAGE_OCR_ENABLED=true
@@ -174,77 +373,58 @@ IMAGE_OCR_MODE=auto
 OCR_LANGUAGES=fas,eng
 ```
 
-مقادیر `IMAGE_OCR_MODE`:
+`auto` مسیر پیشنهادی است: backend مناسب را انتخاب و در شکست به fallback می‌رود.
+`best-quality` کندتر است؛ `paddle` و `tesseract` موتور را اجبار می‌کنند و
+`disabled` OCR را خاموش می‌کند.
 
-- `auto`: انتخاب تطبیقی و fallback؛ پیشنهاد عمومی؛
-- `best-quality`: اجرای candidateها و انتخاب خروجی بهتر؛ کندتر؛
-- `paddle`: فقط Paddle؛
-- `tesseract`: فقط Tesseract؛
-- `disabled`: بدون OCR.
+## 9. Tesseract فارسی و Poppler
 
-### اجرای سبک روی CPU
+بعد از نصب system tools یک PowerShell تازه باز کنید:
 
-برای اجرای سبک روی CPU، parserهای سنگین را خاموش کنید اما reranker را حذف نکنید:
+```powershell
+tesseract --version
+tesseract --list-langs
+pdftoppm -v
+```
+
+در خروجی Tesseract باید هر دو `fas` و `eng` باشند. اگر `fas` نیست، installer
+رسمی UB Mannheim را دوباره در حالت Modify اجرا و Persian را اضافه کنید، یا
+`fas.traineddata` رسمی را در یک پوشهٔ tessdata قابل‌دسترسی قرار دهید و مسیر آن
+را مشخص کنید:
 
 ```dotenv
-EMBEDDING_DEVICE=cpu
-RERANKER_DEVICE=cpu
-DEEPDOC_VISION_ENABLED=false
-PADDLEOCR_LOCAL_ENABLED=false
-DOCLING_DEVICE=cpu
+TESSERACT_CMD=C:/Program Files/Tesseract-OCR/tesseract.exe
+TESSDATA_PREFIX=C:/Program Files/Tesseract-OCR/tessdata
 ```
 
-### مدل‌های الزامی retrieval و citation
+تا وقتی `tesseract --list-langs` فارسی را نشان نداده، صرف وجود executable به
+معنی آماده‌بودن OCR فارسی نیست.
 
-```dotenv
-RERANKER_MODEL=models/reranker/bge-reranker-v2-m3
-RERANKER_LOCAL_FILES_ONLY=true
-RERANKER_DEVICE=cpu
-CITATION_NLI_MODEL=models/citation-nli/multilingual-MiniLMv2-L6-mnli-xnli
-CITATION_NLI_LOCAL_FILES_ONLY=true
-CITATION_NLI_DEVICE=cpu
-```
+## 10. نصب و آماده‌سازی Oracle
 
-دانلود مستقل مدل‌ها:
+Oracle را از installer رسمی و به‌صورت جداگانه نصب کنید. password مدیریتی را
+خود کارفرما تعیین و نگهداری کند. در نصب تازهٔ 26ai/23.6، `COMPATIBLE` معمولاً
+مناسب است؛ تغییر دستی `COMPATIBLE` تصمیم یک‌طرفه و برگشت‌ناپذیر DB است و اسکریپت
+پروژه آن را انجام نمی‌دهد.
+
+بعد از نصب:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/download_models.py embedding reranker nli
-.\.venv\Scripts\python.exe scripts/download_models.py deepdoc
+Test-NetConnection 127.0.0.1 -Port 1521
 ```
 
-اگر Hugging Face برای دانلود token خواست، متغیر موقت `HF_TOKEN` را تنظیم کنید؛
-آن را داخل Git نگذارید.
-
-## 5. آماده‌سازی Oracle
-
-یک Oracle قابل دسترسی با پشتیبانی `VECTOR` بسازید. استفاده از کاربر `SYSTEM`
-برای نمونهٔ محلی ممکن است، اما برای محیط جدی یک user/schema اختصاصی بهتر است.
-کاربر باید دست‌کم امکان session، ساخت/تغییر table و index، quota مناسب و برای
-Oracle Text مجوزهای لازم مانند `CTXAPP` و دسترسی `CTXSYS.CTX_DDL` را داشته باشد.
-
-ابتدا فقط دسترسی شبکه را کنترل کنید:
+یک user/schema اختصاصی بسازید و اطلاعات آن را در `.env` قرار دهید. این user
+باید session، ساخت/تغییر table و index، quota کافی و برای Oracle Text نقش
+`CTXAPP` و مجوز لازم روی `CTXSYS.CTX_DDL` داشته باشد. سپس:
 
 ```powershell
-Test-NetConnection localhost -Port 1521
-```
-
-سپس schema را به‌صورت idempotent ایجاد/به‌روزرسانی کنید:
-
-```powershell
+Set-Location C:\ParsRAG\pars-rag-api
 .\scripts\run.ps1 -Mode oracle
 ```
 
-یا مستقیماً:
-
-```powershell
-.\.venv\Scripts\python.exe init_oracle_db.py
-```
-
-این فرمان tableهای برنامه، ستون `VECTOR(1024, FLOAT32)` و Oracle Text را
-بررسی می‌کند. اگر پیام مربوط به `CTXAPP` دیدید، grantهای Oracle Text را توسط
-مدیر DB اعمال و فرمان را دوباره اجرا کنید.
-
-پیش‌فرض امن retrieval جست‌وجوی exact است:
+این فرمان schema برنامه، embedding column از نوع `VECTOR(1024, FLOAT32)` و
+Oracle Text را idempotently بررسی/ایجاد می‌کند. backend اولیه را exact نگه
+دارید:
 
 ```dotenv
 RETRIEVAL_VECTOR_BACKEND=oracle_exact
@@ -252,305 +432,175 @@ RETRIEVAL_KEYWORD_BACKEND=local_bm25
 KEYWORD_SCORING_ENGINE=bm25s
 ```
 
-برای HNSW ابتدا راهنمای [oracle-hnsw.md](oracle-hnsw.md) را بخوانید و فقط پس
-از موفقیت health check، backend را به `oracle_hnsw` تغییر دهید. فرمان reset
-ممکن است embeddingهای موجود را حذف کند؛ بدون backup روی دیتابیس واقعی اجرا
-نکنید.
+پس از موفقیت health check می‌توانید طبق [راهنمای HNSW](oracle-hnsw.md) backend
+برداری را به `oracle_hnsw` تغییر دهید.
 
-## 6. اجرای پروژه به‌صورت native
+## 11. تنظیم frontend
 
-### حالت ساده
+فایل `C:\ParsRAG\pars-rag-web\.env.local`:
 
-اگر Redis/worker ندارید، API در زمان upload از `BackgroundTasks` داخل همان
-process استفاده می‌کند:
-
-```powershell
-.\scripts\run.ps1 -Mode api -Reload
+```dotenv
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
 ```
 
-این حالت برای توسعه مناسب است، اما با بسته‌شدن API کار ingestion ناتمام از بین
-می‌رود.
+اگر فرانت روی همان سیستم اجرا می‌شود همین مقدار درست است. برای port یا دامنهٔ
+دیگر، همان origin را در `CORS_ALLOWED_ORIGINS` فایل `.env` API نیز وارد کنید.
 
-### حالت پیشنهادی با Redis و Celery
+## 12. اجرای سرویس‌ها
 
-Redis را بالا بیاورید:
+### Redis
+
+Docker Desktop را اجرا کنید و سپس:
 
 ```powershell
+Set-Location C:\ParsRAG\pars-rag-api
 .\scripts\run.ps1 -Mode redis
 ```
 
-ترمینال اول:
+### worker
+
+در PowerShell دوم:
 
 ```powershell
+Set-Location C:\ParsRAG\pars-rag-api
 .\scripts\run.ps1 -Mode worker
 ```
 
-ترمینال دوم:
+### API
+
+در PowerShell سوم:
 
 ```powershell
+Set-Location C:\ParsRAG\pars-rag-api
 .\scripts\run.ps1 -Mode api -Reload
 ```
 
-برای deployment، `-Reload` را حذف و `BindHost` را آگاهانه تنظیم کنید:
+### Web
+
+در PowerShell چهارم:
 
 ```powershell
-.\scripts\run.ps1 -Mode api -BindHost 0.0.0.0 -Port 8000
+Set-Location C:\ParsRAG\pars-rag-web
+npm run dev
 ```
 
-## 7. اجرای کامل با Docker
+آدرس‌ها:
 
-Docker مسیر ساده‌ای برای API، Redis و worker است؛ Oracle همچنان خارج از stack
-است.
+- Web: <http://127.0.0.1:3000>
+- API health: <http://127.0.0.1:8000/health>
+- Swagger: <http://127.0.0.1:8000/docs>
+
+برای اجرای روزهای بعد فقط Docker Desktop/Oracle و چهار فرمان Redis، worker، API
+و Web لازم‌اند؛ setup را هر بار اجرا نکنید.
+
+## 13. کنترل نهایی تحویل
+
+ابتدا check کامل محیط:
 
 ```powershell
-Copy-Item .env.sample .env
-# .env را ویرایش کنید.
-docker compose build
-docker compose run --rm api python scripts/download_models.py embedding reranker nli
-docker compose up -d
-docker compose exec api python init_oracle_db.py
-docker compose ps
-```
-
-در Compose، این موارد خودکار override می‌شوند:
-
-- `REDIS_URL=redis://redis:6379/0`
-- `ORACLE_HOST=host.docker.internal`
-
-بنابراین Oracle میزبان باید اتصال container به پورت 1521 را بپذیرد. مدل‌ها و
-uploads با volume روی host باقی می‌مانند و با rebuild حذف نمی‌شوند.
-
-### محدودیت PDF router در image پیش‌فرض Docker
-
-image اصلی Linux است، درحالی‌که binary همراه repository برای GlyphRush نسخهٔ
-Windows (`glyphrush.exe`) است و venv جداگانهٔ Paddle نیز داخل Compose ساخته
-نمی‌شود. بنابراین page-level cascade پیش‌فرض در container آماده نیست؛ شکست
-strategy `predictive` ثبت می‌شود و dispatcher به strategyهای بعدی می‌رود.
-
-برای اجرای پایدار Docker بدون cascade، این خط را در `.env` قرار دهید:
-
-```dotenv
-PDF_PARTITION_STRATEGIES=ensemble,adaptive,hi_res,pypdf,tesseract,auto,ocr_only,fast
-```
-
-برای حفظ معماری page-adaptive در Docker باید یک binary Linux سازگار GlyphRush و
-یک runtime/model قابل دسترسی PP-DocLayout-S فراهم و مسیرهای `PDF_PREFLIGHT_*` را
-به مسیرهای داخل container تغییر دهید. صرف mount کردن `glyphrush.exe` یا مسیر
-Windows Paddle کافی نیست.
-
-فرمان‌های مدیریت:
-
-```powershell
-docker compose logs -f api
-docker compose logs -f worker
-docker compose restart api worker
-docker compose down
-```
-
-از `docker compose down -v` فقط وقتی استفاده کنید که حذف دادهٔ Redis مطلوب
-است.
-
-## 8. کنترل آمادگی و اولین استفاده
-
-بررسی کامل dependency، مدل، تنظیمات و سرویس‌ها:
-
-```powershell
+Set-Location C:\ParsRAG\pars-rag-api
 .\scripts\run.ps1 -Mode check -StrictCheck
 ```
 
-`[ERROR]` باید قبل از استفادهٔ واقعی رفع شود. نبودن ابزارهای اختیاری با
-`[WARN]` گزارش می‌شود.
-
-پس از اجرای API:
+سپس کنترل مستقل GPU در مسیر RTX:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
-Invoke-RestMethod http://127.0.0.1:8000/metrics
+.\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+& ..\.venv-paddleocr\Scripts\python.exe -c "import paddle; print(paddle.__version__, paddle.is_compiled_with_cuda(), paddle.device.cuda.device_count())"
 ```
 
-در مرورگر به <http://127.0.0.1:8000/docs> بروید. ترتیب اولین استفاده:
-
-1. `POST /api/projects/` و ساخت project؛
-2. `POST /api/projects/{project_id}/files/upload` و upload سند؛
-3. صبر تا `processing_status=completed`؛
-4. ساخت chat و ارسال پیام؛
-5. کنترل citationهای پاسخ و source/pageهای برگردانده‌شده.
-
-یک درخواست نمونه برای ساخت project:
+خروجی باید CUDA `12.6`، مقدار `True` و نام RTX 4060 را نشان دهد. frontend:
 
 ```powershell
-$Project = Invoke-RestMethod `
-  -Method Post `
-  -Uri http://127.0.0.1:8000/api/projects/ `
-  -ContentType "application/json" `
-  -Body '{"name":"demo","description":"first local project"}'
-$Project.data
+Set-Location C:\ParsRAG\pars-rag-web
+npm run check
+npm run build
 ```
 
-## 9. PaddleOCR و layout پیشرفته
+آزمون کاربردی نهایی:
 
-Paddle عمداً در محیطی جدا از API نصب می‌شود تا constraintهای Paddle با Torch و
-Unstructured تداخل نکنند. برای GPU از اسکریپت موجود استفاده کنید:
+1. در Web یک project بسازید؛
+2. یک PDF متنی سالم upload و تا `completed` صبر کنید؛
+3. در Retrieval Playground یک سؤال دارای جواب صریح اجرا کنید؛
+4. chat را باز و citation، شمارهٔ صفحه و متن evidence را کنترل کنید؛
+5. یک PDF scan یا تصویر فارسی upload کنید و log انتخاب OCR را ببینید؛
+6. در RTX، Task Manager یا `nvidia-smi` را هنگام ingestion ببینید تا مصرف GPU
+   تأیید شود.
 
-```powershell
-.\scripts\setup_paddleocr_gpu.ps1 -Cuda cu126
-```
-
-برای CPU (پیشنهاد شروع و سازگارتر):
-
-```powershell
-.\scripts\setup_paddleocr_cpu.ps1
-```
-
-مدل visual router را نیز در مسیر قابل تکرار پروژه دانلود کنید؛ این مدل با مدل
-OCR متن متفاوت است:
-
-```powershell
-.\.venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='PaddlePaddle/PP-DocLayout-S', local_dir='models/paddlex/official_models/PP-DocLayout-S')"
-```
-
-برای page-level cascade این تنظیمات باید فعال باشند:
-
-```dotenv
-PDF_PREFLIGHT_BACKEND=cascade
-PDF_PREFLIGHT_VISUAL_BACKEND=pp-doclayout-s
-PDF_PREFLIGHT_VISUAL_PYTHON=../.venv-paddleocr/Scripts/python.exe
-PDF_PREFLIGHT_VISUAL_MODEL_DIR=models/paddlex/official_models/PP-DocLayout-S
-```
-
-فعال‌کردن PaddleOCR به‌عنوان موتور تشخیص **متن** یک انتخاب جداگانه است:
-
-```dotenv
-PADDLEOCR_LOCAL_ENABLED=true
-PADDLEOCR_LOCAL_PYTHON=../.venv-paddleocr/Scripts/python.exe
-PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=true
-```
-
-پس از اولین OCR موفق و کامل‌شدن مدل‌های detection/recognition، در محیط پایدار
-`PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=false` بگذارید. این flag دانلود
-PP-DocLayout-S را کنترل نمی‌کند. در پایان دوباره
-`.\scripts\run.ps1 -Mode check -StrictCheck` را اجرا کنید. جزئیات معماری در
-[pdf-preflight-routing.md](pdf-preflight-routing.md) و تنظیم تصویر در
-[IMAGE_INGESTION.md](IMAGE_INGESTION.md) آمده است.
-
-## 10. تست و کنترل کیفیت کد
-
-همهٔ testها به‌طور پیش‌فرض مناسب هر سیستم نیستند؛ markerهای integration،
-Oracle، LLM، OCR و GPU سرویس خارجی می‌خواهند. ابتدا testهای هدفمند را اجرا
-کنید:
-
-اگر هنگام نصب profile `dev` را انتخاب نکرده‌اید، ابتدا آن را بدون دانلود دوبارهٔ
-مدل‌ها sync کنید:
-
-```powershell
-py -3.12 scripts/bootstrap.py --profile dev --models none
-```
-
-```powershell
-.\.venv\Scripts\python.exe -m ruff check src scripts tests
-.\.venv\Scripts\python.exe -m mypy
-.\.venv\Scripts\python.exe -m pytest -m "unit or contract" -q
-```
-
-برای تست بخش خاص:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest tests/test_citation_verifier.py -q
-.\.venv\Scripts\python.exe -m pytest tests/test_context_integrity.py -q
-.\.venv\Scripts\python.exe -m pytest tests/test_ingestion_simulation.py -q
-```
-
-evaluationها opt-in هستند و در [evaluation/README.md](../evaluation/README.md)
-توضیح داده شده‌اند.
-
-## 11. آماده‌سازی برای GitHub
-
-قبل از commit یا push:
-
-```powershell
-.\.venv\Scripts\python.exe scripts/github_readiness.py --history
-git status --short
-git diff --check
-```
-
-موارد زیر نباید tracked شوند:
-
-- `.env` و credentialها؛
-- `uploads/` و اسناد مشتری؛
-- `tooka_local_model/` و `models/`؛
-- PDFهای خام پژوهش در `data/pars_ingest/raw/`؛
-- cacheهای benchmark و تصاویر pageهای annotation.
-
-`poetry.lock` برعکس موارد بالا همراه repository نگه داشته می‌شود تا CI و سیستم
-دیگر dependencyهای یکسان بگیرند. فقط هنگام تغییر dependencyها آن را به‌روزرسانی
-کنید.
-
-این checkout در تاریخچهٔ قدیمی یک pointer مربوط به Git LFS برای مدل Tooka
-دارد. حذف فایل از commit جدید الزاماً آن object تاریخی را حذف نمی‌کند. اگر
-repository جدیدی می‌سازید و نمی‌خواهید 1.4 GB LFS upload شود، پیش از اولین
-push یکی از این دو کار را انجام دهید:
-
-1. یک تاریخچهٔ source-only تازه بسازید؛ یا
-2. پس از backup، با ابزار `git filter-repo` مسیر `tooka_local_model` را از همهٔ
-   commitها حذف کنید.
-
-history rewrite را روی repository مشترک یا push‌شده بدون هماهنگی انجام ندهید.
-همچنین پروژه فعلاً فایل LICENSE ندارد؛ پیش از انتشار عمومی نوع مجوز را صاحب
-پروژه باید انتخاب کند.
-
-## 12. عیب‌یابی سریع
+## 14. خطاهای رایج
 
 ### `Python 3.12 is required`
 
-نسخهٔ 64-bit Python 3.12 را نصب و در Windows از `py -3.12` استفاده کنید.
+Python 3.12 x64 و Python Launcher را نصب کنید. خروجی `py -0p` باید مسیر 3.12 را
+نشان دهد؛ داشتن Python 3.13 جایگزین آن نیست.
 
-### مدل embedding پیدا نمی‌شود
+### نسخه‌ای غیر از Node 24 نصب است
 
-```powershell
-.\.venv\Scripts\python.exe scripts/download_models.py embedding reranker nli
-```
+برای این checkout نسخهٔ مرجع Node 24.20.0 است. نسخهٔ دیگر را با version manager
+کنار نسخه‌های موجود نصب کنید یا MSI رسمی 24.20.0 را به‌کار ببرید، سپس terminal
+جدید باز کنید.
 
-وجود `tooka_local_model/model.safetensors` و فضای خالی دیسک را کنترل کنید.
+### `nvidia-smi` پیدا نمی‌شود
+
+قبل از اجرای هیچ setup GPU، NVIDIA Driver را نصب/repair و Windows را restart
+کنید. نصب CUDA Toolkit این مشکل را حل نمی‌کند.
+
+### CUDA OOM روی RTX 4060
+
+batchهای راهنمای بخش 8 را اعمال کنید. هم‌زمان local LLM دیگری روی GPU اجرا
+نکنید. در صورت تداوم، reranker را CPU کنید؛ citation NLI و Docling از ابتدا CPU
+هستند.
+
+### دانلود مدل قطع شد
+
+همان setup را دوباره اجرا کنید. script فایل ناقص را کامل و سپس اندازه/config را
+بررسی می‌کند. اگر پیام کمبود فضا دیدید، خود script چیزی را حذف نمی‌کند؛ ابتدا
+فضا آزاد کنید.
+
+### `fas` در Tesseract نیست
+
+طبق بخش 9 Persian traineddata را اضافه کنید و PowerShell را دوباره باز کنید.
 
 ### Oracle وصل نمی‌شود
 
-- host، port و service name را کنترل کنید؛
-- با `Test-NetConnection` دسترسی TCP را بسنجید؛
-- مطمئن شوید PDB باز است؛
-- در Docker از `host.docker.internal` استفاده می‌شود؛
-- password را بدون کوتیشن اضافی در `.env` قرار دهید.
+service Windows، listener روی 1521، نام `FREEPDB1`، password و firewall را
+بررسی کنید. `ORACLE_SERVICE_NAME` بر `ORACLE_SID` اولویت دارد.
 
-### upload می‌شود ولی processing جلو نمی‌رود
+### PowerShell می‌گوید venv «unowned» است
 
-- logهای API/worker را ببینید؛
-- Redis و worker را اجرا کنید؛
-- وضعیت مدل embedding و Oracle را با `-Mode check -StrictCheck` کنترل کنید؛
-- در حالت بدون Redis، API باید تا پایان BackgroundTask باز بماند.
+script از تغییر یک محیط ناشناس جلوگیری کرده است. از path پیش‌فرض استفاده کنید.
+`-AdoptExistingEnvironment` فقط برای یک venv قدیمی که شخصاً ساخته‌اید وجود دارد؛
+برای یک path ناشناس از آن استفاده نکنید.
 
-### OCR فارسی ضعیف است
+### strict check دربارهٔ LLM یا Oracle خطا می‌دهد
 
-- وجود زبان `fas` را در Tesseract کنترل کنید؛
-- `OCR_LANGUAGES=fas,eng` و `IMAGE_OCR_MODE=auto` را نگه دارید؛
-- برای صفحه‌های سخت profile کامل/Paddle را فعال کنید؛
-- جهت متن را با خروجی logical مقایسه کنید، نه ظاهر console ناسازگار با RTL.
+نصب packageها کامل است، اما اطلاعات خارجی `.env` هنوز واقعی نشده یا سرویس بالا
+نیست. بخش‌های 8 و 10 را کامل و check را تکرار کنید.
 
-### reranker یا مدل NLI دانلود نمی‌شود یا RAM کم است
+## 15. چک‌لیست کوتاه کارفرما
 
-این دو مدل بخشی از قرارداد صحت سیستم هستند و خاموش‌کردن reranker پشتیبانی
-نمی‌شود. فرمان `scripts/download_models.py reranker nli` را دوباره اجرا کنید،
-device را روی `cpu` بگذارید و برنامه‌های پرمصرف را ببندید. اگر مدل در دسترس نباشد
-retrieval ترتیب قبلی را حفظ می‌کند، ولی readiness check خطا می‌دهد و citation
-semantic به‌صورت fail-closed تأیید نمی‌شود.
+- [ ] Windows، Python 3.12 x64، Git و Node 24.20.0 کنترل شده‌اند.
+- [ ] preflight بدون خطا تمام شده است.
+- [ ] setup کامل CPU یا RTX تمام شده است.
+- [ ] در RTX هر دو تست واقعی Torch و Paddle روی GPU موفق‌اند.
+- [ ] `fas` و `eng` در Tesseract دیده می‌شوند.
+- [ ] Oracle با VECTOR و Oracle Text آماده و schema مقداردهی شده است.
+- [ ] API strict check بدون `[ERROR]` است.
+- [ ] Redis، worker، API و Web هم‌زمان بالا هستند.
+- [ ] یک PDF متنی و یک سند scan واقعاً ingest و پرسش‌وپاسخ شده‌اند.
 
-## 13. چک‌لیست پایان نصب
+## 16. مراجع رسمی نسخه‌ها
 
-- [ ] Python 3.12 و `.venv` آماده است.
-- [ ] `.env` از نمونه ساخته و secretهای واقعی فقط محلی وارد شده‌اند.
-- [ ] مدل‌های Tooka، BGE reranker و NLI citation کامل دانلود شده‌اند.
-- [ ] Oracle reachable و `init_oracle_db.py` موفق است.
-- [ ] Redis/worker برای ingestion پایدار اجرا می‌شوند یا inline fallback آگاهانه انتخاب شده است.
-- [ ] `/health` پاسخ `healthy` می‌دهد.
-- [ ] Swagger باز می‌شود و یک project ساخته می‌شود.
-- [ ] یک سند کوچک ingest و status آن `completed` می‌شود.
-- [ ] پاسخ آزمایشی citation و source/page معتبر دارد.
-- [ ] `github_readiness.py --history` قبل از push بررسی شده است.
+- چرخهٔ پشتیبانی و LTSهای Node.js: <https://nodejs.org/en/about/previous-releases>
+- archive نسخهٔ Node 24.20.0: <https://nodejs.org/en/download/archive/v24.20.0>
+- نصب Python 3.12 در Windows: <https://docs.python.org/3.12/using/windows.html>
+- wheel رسمی PyTorch 2.13.0 برای CUDA 12.6:
+  <https://pytorch.org/get-started/previous-versions/>
+- نصب PaddlePaddle 3.3.0 و index رسمی CUDA 12.6:
+  <https://www.paddlepaddle.org.cn/documentation/docs/en/install/index_en.html>
+- حداقل driver مربوط به CUDA 12.6 در Windows:
+  <https://docs.nvidia.com/cuda/archive/12.6.0/cuda-toolkit-release-notes/index.html>
+- پیش‌نیاز Docker Desktop در Windows:
+  <https://docs.docker.com/desktop/setup/install/windows-install/>
+- راهنمای Oracle AI Database Free در Windows:
+  <https://docs.oracle.com/en/database/oracle/oracle-database/26/xeinw/>

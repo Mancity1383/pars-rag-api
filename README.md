@@ -27,7 +27,8 @@ spreadsheet analytics.
 | Docling/PaddleOCR/DeepDoc | Optional | Heavier layout and OCR fallbacks |
 
 Oracle is intentionally external to this Compose stack. Provide a reachable
-Oracle 23ai/compatible database before initializing the schema.
+Oracle AI Database Free 26ai or Oracle 23ai RU 23.6+ before initializing the
+schema.
 
 ## Fastest Windows setup
 
@@ -57,12 +58,9 @@ Run the readiness check at any time:
 .\scripts\run.ps1 -Mode check -StrictCheck
 ```
 
-The quick path starts the core API. The configured `predictive` PDF strategy
-also needs the separate Paddle layout environment and PP-DocLayout-S model in
-[setup section 9](docs/SETUP_FA.md#9-paddleocr-و-layout-پیشرفته). Until those
-are installed, the PDF dispatcher can use later fallback strategies, but the
-strict check correctly reports `pdf-preflight` as not ready. If page routing is
-intentionally omitted, remove `predictive` from `PDF_PARTITION_STRATEGIES`.
+The quick path starts the core API. For the complete toolchain, frontend and
+CPU/RTX 4060 PDF routing, use the preflight-first installer in
+[the full Windows setup](docs/SETUP_FA.md#5-نصب-کامل-خودکار).
 
 ## Docker setup
 
@@ -87,7 +85,7 @@ Compose stack, set `PDF_PARTITION_STRATEGIES` to
 `ensemble,adaptive,hi_res,pypdf,tesseract,auto,ocr_only,fast`. To run the
 page-adaptive cascade in Docker, supply a Linux GlyphRush binary plus an
 in-container PP-DocLayout-S runtime and update the `PDF_PREFLIGHT_*` paths. See
-[the complete setup guide](docs/SETUP_FA.md#محدودیت-pdf-router-در-image-پیشفرض-docker).
+[the complete setup guide](docs/SETUP_FA.md).
 
 ## Common commands
 
