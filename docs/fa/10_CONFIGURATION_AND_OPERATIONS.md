@@ -73,9 +73,9 @@ flowchart TD
 
 ## deployment انتخاب‌شده
 
-مسیر تحویل، native Windows است: Oracle به‌عنوان سرویس سیستم، API و Web در دو
+مسیر سادهٔ native Windows شامل Oracle به‌عنوان سرویس سیستم و API و Web در دو
 terminal/process و ingestion در حالت `inline`. Docker، WSL، Redis و Celery
-worker بخشی از نصب کارفرما نیستند.
+worker بخشی از این profile نیستند.
 
 ## checklist کوتاه عملیات
 

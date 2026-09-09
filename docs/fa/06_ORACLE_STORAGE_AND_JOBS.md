@@ -3,7 +3,7 @@
 ## نقش هر سرویس
 
 Oracle منبع پایدار حقیقت است: پروژه، سند، chunk، vector، citation و گفتگو را
-نگه می‌دارد. در نصب native کارفرما، ingestion با BackgroundTasks داخل process
+نگه می‌دارد. در نصب native، ingestion با BackgroundTasks داخل process
 API انجام می‌شود و Redis/Celery service وجود ندارد.
 
 ```mermaid

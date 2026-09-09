@@ -157,7 +157,7 @@ $chat = Invoke-RestMethod -Method Post `
   را افشا نمی‌کند.
 - `413`: فایل از سقف تنظیم‌شده بزرگ‌تر است.
 - `415`: تصویر یا نوع فایل پشتیبانی نمی‌شود.
-- upload موفق ولی status ثابت: در نصب کارفرما stage سند و log process API را
+- upload موفق ولی status ثابت: در نصب native، stage سند و log process API را
   بررسی کنید و مطمئن شوید API هنگام ingestion restart نشده است.
 - پاسخ بدون citation: evidence نرسیده یا verifier citation مدل را رد کرده است.
 

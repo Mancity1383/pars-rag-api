@@ -14,7 +14,7 @@ RAG آشنا نیستید از شمارهٔ صفر شروع کنید. هر فص�
 | 3 | [ورود و پردازش اسناد](03_INGESTION_PIPELINE.md) | فایل چگونه به element، chunk و vector تبدیل می‌شود؟ |
 | 4 | [PDF، OCR و مسیریابی parser](04_PDF_OCR_ROUTING.md) | برای هر نوع صفحه کدام parser انتخاب می‌شود؟ |
 | 5 | [Chunking، ساختار و enrichment](05_CHUNKING_AND_ENRICHMENT.md) | مرز chunkها چگونه تعیین و metadata چگونه ساخته می‌شود؟ |
-| 6 | [Oracle، مدل داده و jobها](06_ORACLE_STORAGE_AND_JOBS.md) | داده‌ها کجا ذخیره می‌شوند و Celery چه می‌کند؟ |
+| 6 | [Oracle، مدل داده و jobها](06_ORACLE_STORAGE_AND_JOBS.md) | داده‌ها کجا ذخیره می‌شوند و ingestion چگونه اجرا می‌شود؟ |
 | 7 | [Retrieval و رتبه‌بندی](07_RETRIEVAL_PIPELINE.md) | بهترین شواهد چگونه پیدا و مرتب می‌شوند؟ |
 | 8 | [Context، تولید پاسخ و citation](08_CONTEXT_GENERATION_CITATIONS.md) | مدل چه چیزی می‌بیند و صحت citation چگونه کنترل می‌شود؟ |
 | 9 | [Spreadsheet و Text-to-SQL](09_SPREADSHEET_TEXT_TO_SQL.md) | سؤال تحلیلی چگونه به SQL امن تبدیل می‌شود؟ |
@@ -25,7 +25,8 @@ RAG آشنا نیستید از شمارهٔ صفر شروع کنید. هر فص�
 
 ## راهنماهای اجرایی و تخصصی موجود
 
-- [نصب صفر تا صد](../SETUP_FA.md)
+- [راهنمای جامع انتخاب و نصب](../INSTALLATION_GUIDE_FA.md)
+- [نصب Native Windows صفر تا صد](../SETUP_FA.md)
 - [کتابخانه‌ها، مدل‌ها و profileهای نصب](../DEPENDENCIES_FA.md)
 - [مزیت‌های پروژه برای اسناد فارسی](../PERSIAN_RAG_ADVANTAGES_FA.md)
 - [مسیریابی PDF](../pdf-preflight-routing.md)

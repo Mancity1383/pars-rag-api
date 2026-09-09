@@ -41,7 +41,7 @@
 | کلید سرویس LLM سازگار با OpenAI | برای QA اجباری | تولید پاسخ و enrichment |
 | Tesseract + زبان‌های `fas` و `eng` | قویاً پیشنهادی | OCR صفحات scan و تصویر |
 | Poppler (`pdftoppm`) | پیشنهادی | render/fallback بعضی مسیرهای PDF |
-| Redis / Celery service | برای نصب کارفرما لازم نیست | `INGESTION_EXECUTION_MODE=inline` از BackgroundTasks استفاده می‌کند |
+| Redis / Celery service | برای نصب native لازم نیست | `INGESTION_EXECUTION_MODE=inline` از BackgroundTasks استفاده می‌کند |
 | LibreOffice یا Microsoft Word | فقط برای `.doc`/`.ppt` قدیمی | تبدیل formatهای قدیمی Office |
 | Git | برای clone/توسعه | مدیریت source؛ مدل‌های دانلودی commit نمی‌شوند |
 | Git LFS | فقط در صورت کار با تاریخچهٔ قدیمی مدل‌ها | اجرای فعلی مدل‌ها را با bootstrap دانلود می‌کند |

@@ -134,7 +134,7 @@ flowchart LR
     Worker --> Process["process_document"]
 ```
 
-در نصب کارفرما mode برابر `inline` است و Redis اصلاً probe نمی‌شود. restart
+در نصب native mode برابر `inline` است و Redis اصلاً probe نمی‌شود. restart
 شدن API job فعال را قطع می‌کند؛ تا پایان ingestion پنجرهٔ API را نبندید و
 فایل‌های بزرگ را یکی‌یکی بارگذاری کنید.
 

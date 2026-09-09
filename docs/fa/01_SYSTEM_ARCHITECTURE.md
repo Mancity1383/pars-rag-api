@@ -3,7 +3,7 @@
 ## نمای کلی
 
 Pars RAG یک backend تک‌کاربرهٔ محلی است. FastAPI درخواست‌ها را می‌گیرد، Oracle
-وضعیت و محتوای قابل جست‌وجو را نگه می‌دارد و در نصب native کارفرما، FastAPI
+وضعیت و محتوای قابل جست‌وجو را نگه می‌دارد و در نصب native، FastAPI
 `BackgroundTasks` ingestion را در همان process اجرا می‌کند. یک provider سازگار
 با OpenAI پاسخ را تولید می‌کند؛ Redis/Celery برای این مسیر لازم نیست.
 
@@ -93,7 +93,7 @@ sequenceDiagram
 
 ## مرزهای process
 
-در اجرای native کارفرما دو process برنامه داریم:
+در اجرای native دو process برنامه داریم:
 
 1. **API:** route، retrieval، ingestion و generation؛
 2. **Web:** رابط کاربری.
@@ -132,7 +132,7 @@ FastAPI + Celery worker + Redis + Oracle
 Tesseract/Docling/Paddle بر اساس نیاز
 ```
 
-این حالت برای نصب کارفرمای فعلی انتخاب نشده است.
+این حالت فقط برای استقرارهای چندپردازه یا بار بالا اختیاری است.
 
 ### چیزی که این پروژه نیست
 

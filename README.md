@@ -9,7 +9,8 @@ context construction, citation verification, and constrained text-to-SQL for
 spreadsheet analytics.
 
 > **مستندات فارسی پروژه:** [کتابچهٔ معماری و راهنمای همهٔ بخش‌های RAG](docs/fa/README.md)
-> — [نصب و اجرای قدم‌به‌قدم](docs/SETUP_FA.md)
+> — [راهنمای جامع انتخاب و نصب](docs/INSTALLATION_GUIDE_FA.md)
+> — [نصب Native Windows قدم‌به‌قدم](docs/SETUP_FA.md)
 > — [فهرست کامل کتابخانه‌ها و profileهای نصب](docs/DEPENDENCIES_FA.md)
 
 ## What runs where
@@ -22,7 +23,7 @@ spreadsheet analytics.
 | BGE reranker | Yes | Mandatory cross-encoder reranking of retrieved candidates |
 | Multilingual NLI model | Yes | Claim-to-evidence citation verification and contradiction detection |
 | OpenAI-compatible chat provider | For QA | Answer generation and optional enrichment |
-| Redis + Celery worker | No | Employer/local setup uses explicit inline ingestion |
+| Redis + Celery worker | Optional | Native setup uses explicit inline ingestion |
 | Tesseract/Poppler | Recommended for PDFs | OCR and document conversion fallbacks |
 | Docling/PaddleOCR/DeepDoc | Optional | Heavier layout and OCR fallbacks |
 
@@ -62,7 +63,7 @@ The quick path starts the core API. For the complete toolchain, frontend and
 CPU/RTX 4060 PDF routing, use the preflight-first installer in
 [the full Windows setup](docs/SETUP_FA.md#5-نصب-کامل-خودکار).
 
-The supported employer path is native Windows and does not install Docker,
+The recommended local path is native Windows and does not install Docker,
 Redis, WSL, or a separate Celery worker. The Compose files remain only for
 advanced maintainers who intentionally choose a distributed deployment.
 
