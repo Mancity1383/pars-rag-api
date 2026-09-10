@@ -11,6 +11,7 @@
 
 - این فایل: انتخاب معماری و ترتیب کامل نصب؛
 - `SETUP_FA.md`: commandهای دقیق Windows 10/11 و RTX 4060؛
+- `RTX4060_INSTALL_CHECKLIST_FA.md`: چک‌لیست کوتاه روز نصب GPU؛
 - `DEPENDENCIES_FA.md`: دلیل، profile و نسخهٔ dependencyها.
 
 ## ۱. انتخاب profile مناسب
@@ -50,7 +51,7 @@ Python 32-bit، Python 3.13، قرار دادن پروژه در `Program Files` 
 |---|---:|---|
 | Git for Windows | 2.40+ | دریافت source و update |
 | Python | 3.12.x x64 | API و ابزارهای نصب |
-| Python Launcher | همراه Python | اجرای دقیق `py -3.12` |
+| Python Launcher/Manager | همراه Python | اجرای دقیق `py -3.12` |
 | Node.js | 24.20.0 LTS | Web |
 | npm | 11.19+ | نصب lock‌شدهٔ Web |
 | Oracle AI Database | دارای VECTOR و Oracle Text | داده، chunk، index و spreadsheet |
@@ -101,7 +102,8 @@ Set-Location C:\ParsRAG\pars-rag-api
 ```
 
 این مرحله فقط Python، Git، Node/npm، RAM، disk و در profile GPU نام کارت، VRAM
-و driver را می‌خواند. package نصب نمی‌کند و فایل تنظیمات را تغییر نمی‌دهد.
+و driver را می‌خواند. همچنین Windows 10 build 19045 یا Windows 11 را الزام
+می‌کند. package نصب نمی‌کند و فایل تنظیمات را تغییر نمی‌دهد.
 
 ## ۶. مسیرهای نصب
 
@@ -151,6 +153,10 @@ Set-Location C:\ParsRAG\pars-rag-api
 روی GPU را بررسی می‌کند. Driver، CUDA Toolkit، Oracle یا secretهای سیستم را
 نصب و تغییر نمی‌دهد.
 
+برای RTX 4060 8GB، تنظیم پایدار اولیه embedding و Paddle روی GPU و reranker،
+Docling و citation NLI روی CPU است. reranker در این حالت همچنان همیشه فعال
+است. پس از تحویل موفق می‌توان GPU reranker را جداگانه benchmark کرد.
+
 ### ۶.۴ Distributed اختیاری
 
 این profile بخشی از نصب Native نیست. تنها در صورت نیاز عملیاتی، Redis را روی
@@ -199,9 +205,9 @@ CITATION_NLI_MODEL=models/citation-nli/multilingual-MiniLMv2-L6-mnli-xnli
 CITATION_NLI_LOCAL_FILES_ONLY=true
 ```
 
-برای Full CPU همهٔ deviceها را `cpu` بگذارید. برای RTX، embedding و reranker
-می‌توانند `cuda` و Paddle `gpu:0` باشند؛ citation NLI و Docling روی CPU باقی
-بمانند تا 8GB VRAM پر نشود. block کامل هر دو profile در
+برای Full CPU همهٔ deviceها را `cpu` بگذارید. برای تنظیم پایدار RTX 4060 8GB،
+embedding روی `cuda` و Paddle روی `gpu:0` است؛ reranker، citation NLI و Docling
+روی CPU باقی می‌مانند تا VRAM پر نشود. block کامل هر دو profile در
 [راهنمای Native Windows](SETUP_FA.md#8-کاملکردن-env-api) موجود است.
 
 ## ۸. Oracle
@@ -312,14 +318,15 @@ npm run check
 - source، مدل و venvها زیر `C:\ParsRAG` قرار دارند؛ حذف دستی آن‌ها فقط پس از
   backup داده و توقف processها انجام شود.
 - حذف repository، دادهٔ Oracle را حذف نمی‌کند.
-- scriptهای setup هیچ فرمان uninstall یا حذف recursive روی سیستم اجرا
-  نمی‌کنند.
+- scriptهای setup حذف recursive یا uninstall سراسری اجرا نمی‌کنند؛ تنها script
+  Paddle، runtime قبلی Paddle را داخل venv علامت‌گذاری‌شدهٔ خودش جایگزین می‌کند.
 - Tesseract، Poppler، Node، Python، Driver و Oracle را فقط از Windows Settings
   و بعد از اطمینان از عدم استفادهٔ برنامه‌های دیگر uninstall کنید.
 
 ## ۱۴. مسیر بعدی مطالعه
 
 - [راهنمای دقیق Native Windows و RTX](SETUP_FA.md)
+- [چک‌لیست روز نصب RTX 4060](RTX4060_INSTALL_CHECKLIST_FA.md)
 - [کتابخانه‌ها و مدل‌ها](DEPENDENCIES_FA.md)
 - [معماری ساده تا تخصصی](fa/README.md)
 - [تنظیمات عملیات روزمره](fa/10_CONFIGURATION_AND_OPERATIONS.md)

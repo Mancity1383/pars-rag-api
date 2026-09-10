@@ -56,7 +56,7 @@ if (Test-Path -LiteralPath $Python) {
         throw "The target has python.exe but is not a Python venv: $VenvPath"
     }
     if (-not (Test-Path -LiteralPath $Marker)) {
-        if ($VenvPath -ne $DefaultVenv -and -not $AdoptExistingEnvironment) {
+        if (-not $AdoptExistingEnvironment) {
             throw "Refusing to modify an unowned venv. Use an empty path or pass -AdoptExistingEnvironment explicitly."
         }
         Set-Content -LiteralPath $Marker -Value "Managed by Pars RAG Paddle setup." -Encoding UTF8

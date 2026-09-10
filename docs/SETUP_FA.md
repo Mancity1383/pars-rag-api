@@ -37,8 +37,8 @@ NVIDIA و کلید LLM به تصمیم و اطلاعات صاحب سیستم ن�
 | Windows | Windows 10 22H2 یا Windows 11، x64 | الزامی |
 | PowerShell | 5.1 یا 7.4+ | الزامی |
 | Git for Windows | 2.40+، x64 | الزامی |
-| Python | **3.12.x x64**؛ پیشنهاد 3.12.14 | الزامی و انحصاری |
-| Python Launcher | فرمان `py` همراه Python | الزامی |
+| Python | **3.12.x x64**؛ آخرین 3.12 با Python Install Manager | الزامی و انحصاری |
+| Python Launcher/Manager | فرمان‌های `py` و `pymanager` | الزامی |
 | Node.js | **24.20.0 LTS** | برای Web الزامی |
 | npm | 11.19.0؛ همراه Node بالا | برای Web الزامی |
 | Oracle AI Database | Free 26ai یا 23ai RU 23.6+ با `COMPATIBLE >= 23.6` | الزامی |
@@ -48,7 +48,7 @@ NVIDIA و کلید LLM به تصمیم و اطلاعات صاحب سیستم ن�
 | Poppler | نسخه‌ای که `pdftoppm` دارد | برای PDF پیشنهادی |
 | NVIDIA Driver | **560.76+**؛ ترجیحاً آخرین Studio Driver | مسیر RTX |
 | CUDA Toolkit | نصب جداگانه لازم نیست | مسیر RTX |
-| PyTorch | 2.13.0 + CUDA 12.6 | توسط اسکریپت نصب می‌شود |
+| PyTorch / torchvision | 2.13.0 / 0.28.0 + CUDA 12.6 | توسط اسکریپت نصب می‌شود |
 | PaddlePaddle GPU | 3.3.0 + CUDA 12.6 | توسط اسکریپت نصب می‌شود |
 | PaddleOCR / PaddleX | 3.7.0 / 3.7.2 | توسط اسکریپت نصب می‌شود |
 
@@ -71,15 +71,33 @@ Paddle و cacheها بخش بزرگ باقی‌مانده را مصرف می‌�
 
 نصب‌کننده‌ها را فقط از منابع رسمی بگیرید:
 
-- Python 3.12 x64: <https://www.python.org/downloads/windows/>
+- Python Install Manager: <https://www.python.org/downloads/>
+- نصب‌کنندهٔ سنتی Python 3.12.10 x64 (مسیر جایگزین):
+  <https://www.python.org/downloads/release/python-31210/>
 - Node.js 24.20.0: <https://nodejs.org/download/release/v24.20.0/>
 - Git for Windows: <https://git-scm.com/download/win>
 - NVIDIA Driver: <https://www.nvidia.com/Download/index.aspx>
 - Oracle AI Database Free: <https://www.oracle.com/database/free/get-started/>
 
-هنگام نصب Python، گزینه‌های **Python Launcher** و افزودن Python به PATH را
-فعال کنید. Node را از installer x64 نسخهٔ 24.20.0 نصب کنید. پس از نصب‌ها یک
-PowerShell تازه باز و این فرمان‌ها را اجرا کنید:
+روی Windows تازه، مسیر پیشنهادی رسمی Python Install Manager است. در PowerShell
+معمولی اجرا کنید، پنجره را ببندید و دوباره باز کنید:
+
+```powershell
+winget install --id 9NQ7512CXL7T --exact --source msstore `
+  --accept-package-agreements --accept-source-agreements --disable-interactivity
+pymanager install 3.12
+py -3.12 --version
+```
+
+فرمان `pymanager` عمداً استفاده شده تا با Python Launcher قدیمی تداخل نکند.
+اگر از قبل `py -3.12 --version` خروجی معتبر 64-bit می‌دهد، Python دیگری نصب
+نکنید. اگر Microsoft Store/Install Manager در سیاست سازمان مجاز نیست، فقط
+نصب‌کنندهٔ سنتی x64 نسخهٔ **3.12.10** را از لینک رسمی بالا بگیرید و گزینهٔ
+Python Launcher را فعال کنید؛ نسخه‌های بعدی شاخهٔ 3.12 نصب‌کنندهٔ سنتی Windows
+ندارند. این دو مسیر جایگزین هم هستند و نباید هر دو را هم‌زمان نصب کرد.
+
+Node را از installer x64 نسخهٔ 24.20.0 نصب کنید. پس از نصب‌ها یک PowerShell
+تازه باز و این فرمان‌ها را اجرا کنید:
 
 ```powershell
 py -3.12 --version
@@ -104,6 +122,10 @@ nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
 ```
 
 باید نام GPU، حدود 8192MiB VRAM و driver نسخهٔ 560.76 یا جدیدتر دیده شود.
+در بعضی RTX 4060 Laptopها عدد قابل‌مشاهده کمی کمتر از 8192 است؛ preflight
+حداقل 7500MiB را می‌پذیرد. عدد `CUDA Version` در بالای `nvidia-smi` سقف
+پشتیبانی driver است و ممکن است از 12.6 جدیدتر باشد؛ معیار پروژه بعد از نصب،
+خروجی `torch.version.cuda == 12.6` داخل venv است.
 **CUDA Toolkit، cuDNN و Visual Studio CUDA extension را جداگانه نصب نکنید.**
 wheelهای رسمی PyTorch و Paddle runtime لازم را داخل venv خودشان می‌آورند؛ نصب
 Toolkit سیستمی برای این پروژه فایده‌ای ندارد و فقط احتمال ناسازگاری را زیاد
@@ -201,13 +223,17 @@ Set-Location C:\ParsRAG\pars-rag-api
 4. مدل‌های pinشدهٔ embedding، reranker، NLI، DeepDoc و PP-DocLayout-S را دانلود
    و اندازه/config آن‌ها را کنترل می‌کند؛
 5. محیط جداگانهٔ `C:\ParsRAG\.venv-paddleocr` را می‌سازد؛
-6. در مسیر RTX، wheel رسمی CUDA 12.6 برای Torch و Paddle را نصب و ضرب ماتریسی
-   واقعی روی GPU اجرا می‌کند؛
+6. در مسیر RTX، wheel رسمی CUDA 12.6 برای Torch/torchvision و Paddle را نصب و
+   tensor و operator واقعی روی GPU اجرا می‌کند؛
 7. در مسیر CPU، سلامت tensor CPU محیط Paddle را کنترل می‌کند؛
 8. `.env` را فقط اگر وجود نداشته باشد از `.env.sample` می‌سازد؛
 9. `.env.local` فرانت را فقط اگر وجود نداشته باشد می‌سازد؛
 10. frontend را با `npm ci` از lock file نصب و lint/type-check می‌کند؛
 11. check نهایی API را اجرا می‌کند.
+
+check انتهای setup غیر-strict است. تا پیش از واردکردن credential واقعی و راه
+اندازی Oracle، هشدار یا خطای مربوط به LLM/Oracle طبیعی است؛ اما خطای نصب Python،
+Torch، Paddle، مدل‌ها یا frontend طبیعی نیست و باید همان‌جا متوقف و حل شود.
 
 مدت و حجم دانلود به اینترنت بستگی دارد. اگر اتصال قطع شد، همان فرمان را دوباره
 اجرا کنید؛ downloadهای Hugging Face resume می‌شوند و فایل تنظیمات موجود
@@ -347,13 +373,15 @@ PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=true
 
 ### تنظیم پیشنهادی RTX 4060 8GB
 
-این profile سرعت embedding، reranker و Paddle را بالا می‌برد، اما NLI و Docling
-را روی CPU نگه می‌دارد تا هنگام ingestion هم‌زمان VRAM پر نشود:
+این profile پایدار برای 8GB، embedding و Paddle را روی GPU می‌برد و reranker،
+NLI و Docling را روی CPU نگه می‌دارد تا layout/OCR و query هم‌زمان VRAM را پر
+نکنند. `RERANKER_DEVICE=cpu` reranking را خاموش نمی‌کند؛ reranker همیشه اجرا
+می‌شود و فقط محل محاسبه عوض می‌شود:
 
 ```dotenv
 EMBEDDING_DEVICE=cuda
 EMBEDDING_BATCH_SIZE=16
-RERANKER_DEVICE=cuda
+RERANKER_DEVICE=cpu
 RERANKER_BATCH_SIZE=2
 CITATION_NLI_DEVICE=cpu
 
@@ -374,10 +402,12 @@ PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=true
 ```
 
 بعد از یک OCR موفق و کامل‌شدن cache مدل‌های Paddle، برای اجرای offline مقدار
-`PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=false` بگذارید. اگر CUDA OOM دیده شد،
-ابتدا `EMBEDDING_BATCH_SIZE=8` و سپس `RERANKER_DEVICE=cpu` را امتحان کنید؛ مدل
-تولید پاسخ در این معماری از API خارجی می‌آید و نباید روی همان 8GB VRAM load
-شود.
+`PADDLEOCR_LOCAL_ALLOW_MODEL_DOWNLOAD=false` بگذارید. پس از موفقیت آزمون نهایی،
+اگر هنگام query حداقل حدود 2GB VRAM آزاد است می‌توانید برای benchmark سرعت،
+`RERANKER_DEVICE=cuda` را امتحان کنید؛ در این حالت ingestion/OCR هم‌زمان اجرا
+نکنید. اگر CUDA OOM دیده شد، reranker را دوباره `cpu` و سپس
+`EMBEDDING_BATCH_SIZE=8` کنید. مدل تولید پاسخ از API خارجی می‌آید و نباید روی
+همان 8GB VRAM load شود.
 
 ### OCR تصویر
 
@@ -537,8 +567,10 @@ npm run build
 
 ### `Python 3.12 is required`
 
-Python 3.12 x64 و Python Launcher را نصب کنید. خروجی `py -0p` باید مسیر 3.12 را
-نشان دهد؛ داشتن Python 3.13 جایگزین آن نیست.
+Python Install Manager و runtime 3.12 x64 را طبق بخش 2 نصب کنید. خروجی
+`py -0p` باید مسیر 3.12 را نشان دهد؛ داشتن Python 3.13 جایگزین آن نیست. در
+سازمانی که Install Manager مجاز نیست، از نصب‌کنندهٔ سنتی x64 نسخهٔ 3.12.10
+استفاده کنید.
 
 ### نسخه‌ای غیر از Node 24 نصب است
 
@@ -556,6 +588,20 @@ Python 3.12 x64 و Python Launcher را نصب کنید. خروجی `py -0p` ب�
 batchهای راهنمای بخش 8 را اعمال کنید. هم‌زمان local LLM دیگری روی GPU اجرا
 نکنید. در صورت تداوم، reranker را CPU کنید؛ citation NLI و Docling از ابتدا CPU
 هستند.
+
+### نصب Paddle GPU موفق نشد
+
+Paddle را داخل `.venv` اصلی نصب نکنید. ابتدا پیام driver یا CUDA را حل و همان
+اسکریپت GPU را تکرار کنید. اگر GPU runtime روی آن دستگاه قابل‌استفاده نبود،
+fallback پشتیبانی‌شده این است:
+
+```powershell
+.\scripts\setup_paddleocr_cpu.ps1
+```
+
+سپس `PDF_PREFLIGHT_VISUAL_DEVICE=cpu`، `PADDLEOCR_LOCAL_DEVICE=cpu` و
+`PADDLEOCR_LOCAL_REQUIRE_GPU=false` را در `.env` بگذارید. بقیهٔ RAG و embedding
+می‌توانند همچنان از RTX استفاده کنند.
 
 ### دانلود مدل قطع شد
 
@@ -585,6 +631,9 @@ script از تغییر یک محیط ناشناس جلوگیری کرده است
 
 ## 15. چک‌لیست کوتاه نصب
 
+برای اجرای مرحله‌به‌مرحله در روز نصب، نسخهٔ چاپ‌پذیر و کوتاه
+[چک‌لیست RTX 4060](RTX4060_INSTALL_CHECKLIST_FA.md) را همراه داشته باشید.
+
 - [ ] Windows، Python 3.12 x64، Git و Node 24.20.0 کنترل شده‌اند.
 - [ ] preflight بدون خطا تمام شده است.
 - [ ] setup کامل CPU یا RTX تمام شده است.
@@ -600,7 +649,10 @@ script از تغییر یک محیط ناشناس جلوگیری کرده است
 
 - چرخهٔ پشتیبانی و LTSهای Node.js: <https://nodejs.org/en/about/previous-releases>
 - archive نسخهٔ Node 24.20.0: <https://nodejs.org/en/download/archive/v24.20.0>
-- نصب Python 3.12 در Windows: <https://docs.python.org/3.12/using/windows.html>
+- Python Install Manager و انتخاب runtime 3.12 در Windows:
+  <https://docs.python.org/3/using/windows.html>
+- آخرین Python 3.12 دارای نصب‌کنندهٔ سنتی Windows:
+  <https://www.python.org/downloads/release/python-31210/>
 - wheel رسمی PyTorch 2.13.0 برای CUDA 12.6:
   <https://pytorch.org/get-started/previous-versions/>
 - نصب PaddlePaddle 3.3.0 و index رسمی CUDA 12.6:

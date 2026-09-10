@@ -143,8 +143,11 @@ Paddle با stack اصلی Torch/Unstructured محدودیت‌های نسخه�
 
 یکی از runtimeهای CPU یا GPU Paddle را انتخاب کنید. اسکریپت GPU پیش از تغییر
 venv، وجود GPU و حداقل driver را بررسی می‌کند و پس از نصب یک tensor واقعی را
-روی GPU اجرا می‌کند. `setup_torch_gpu.ps1` نیز wheel رسمی Torch CUDA 12.6 را
-داخل `.venv` اصلی نصب و مستقل صحت‌سنجی می‌کند.
+روی GPU اجرا می‌کند. `setup_torch_gpu.ps1` نیز wheelهای رسمی Torch و torchvision
+برای CUDA 12.6 را به‌اجبار جایگزین buildهای عادی داخل `.venv` اصلی می‌کند تا
+تشابه شمارهٔ نسخه باعث skip شدن wheel CUDA نشود، سپس نسخهٔ runtime، یک tensor
+و یک operator واقعی torchvision را مستقل صحت‌سنجی می‌کند. هر دو script فقط
+venv دارای marker مالکیت پروژه را تغییر می‌دهند.
 مسیرهای زیر در `.env` باید با محیط واقعی هماهنگ باشند:
 
 ```dotenv
@@ -219,8 +222,10 @@ Linux و runtime جداگانهٔ Paddle را خودتان فراهم و `PDF_PR
 
 ### `No installed Python found for 3.12`
 
-Python 3.12 64-bit را از python.org نصب و گزینهٔ Python Launcher را فعال کنید.
-یک terminal جدید باز کنید و `py -0p` و سپس `py -3.12 --version` را ببینید.
+روی سیستم تازه Python Install Manager رسمی را نصب و با
+`pymanager install 3.12` runtime را اضافه کنید. اگر نصب‌کنندهٔ سنتی سازمانی
+لازم است، نسخهٔ x64 Python 3.12.10 را همراه Launcher نصب کنید. یک terminal جدید
+باز کنید و `py -0p` و سپس `py -3.12 --version` را ببینید.
 
 ### download مدل یا package قطع می‌شود
 

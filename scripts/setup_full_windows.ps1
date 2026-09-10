@@ -13,6 +13,13 @@ Set-StrictMode -Version Latest
 if ($env:OS -ne "Windows_NT") {
     throw "This full installer supports Windows only. No changes were made."
 }
+$WindowsBuildText = (Get-ItemProperty `
+    -LiteralPath "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" `
+    -Name CurrentBuildNumber).CurrentBuildNumber
+$WindowsBuild = 0
+if (-not [int]::TryParse($WindowsBuildText, [ref]$WindowsBuild) -or $WindowsBuild -lt 19045) {
+    throw "Windows 10 22H2 (build 19045) or Windows 11 is required. Found build $WindowsBuildText. No changes were made."
+}
 
 $ProjectRoot = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 if (-not (Test-Path -LiteralPath (Join-Path $ProjectRoot "pyproject.toml")) -or
@@ -110,6 +117,7 @@ if ($Hardware -eq "rtx4060") {
 }
 
 Write-Host "Preflight passed"
+Write-Host "  Windows:   build $WindowsBuild"
 Write-Host "  API:       $ProjectRoot"
 if (-not $SkipWeb) { Write-Host "  Web:       $WebPath" }
 Write-Host "  Python:    $PythonText ($PythonArch)"

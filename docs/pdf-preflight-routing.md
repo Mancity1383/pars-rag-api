@@ -53,10 +53,11 @@ The recommended CPU setup installs the isolated environment:
 ```
 
 For GPU, use `setup_paddleocr_gpu.ps1` with the CUDA profile supported by that
-script. The local RTX 2060 setup has `paddlepaddle-gpu==3.3.0`, but production
-currently uses
-`PDF_PREFLIGHT_VISUAL_DEVICE=cpu` to avoid GPU contention and a local cuDNN
-minor-version warning.
+script. The Windows CUDA 12.6 profile pins
+`paddlepaddle-gpu==3.3.0`, `paddleocr==3.7.0`, and `paddlex==3.7.2` in the
+separate Paddle environment. On an 8 GB GPU, keep Docling and citation NLI on
+CPU; if concurrent workloads exhaust VRAM, move the reranker to CPU before
+changing the layout/OCR route.
 
 Download the official PP-DocLayout-S snapshot into the configured project path:
 

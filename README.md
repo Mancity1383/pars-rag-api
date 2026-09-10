@@ -62,6 +62,8 @@ Run the readiness check at any time:
 The quick path starts the core API. For the complete toolchain, frontend and
 CPU/RTX 4060 PDF routing, use the preflight-first installer in
 [the full Windows setup](docs/SETUP_FA.md#5-نصب-کامل-خودکار).
+For an on-site 8 GB GPU installation, follow the concise
+[RTX 4060 checklist](docs/RTX4060_INSTALL_CHECKLIST_FA.md).
 
 The recommended local path is native Windows and does not install Docker,
 Redis, WSL, or a separate Celery worker. The Compose files remain only for

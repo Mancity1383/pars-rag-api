@@ -36,11 +36,10 @@ def validate_venv(venv: Path) -> None:
         raise SystemExit(f"Unsafe virtual-environment path refused: {venv}")
     python = venv_python(venv)
     marker = venv / VENV_MARKER
-    default_venv = (PROJECT_ROOT / ".venv").resolve()
-    if python.exists() and venv != default_venv and not marker.is_file():
+    if python.exists() and not marker.is_file():
         raise SystemExit(
-            "Refusing to modify an existing unowned environment. Use the default "
-            f"{default_venv} or an empty custom path."
+            "Refusing to modify an existing unowned environment. Use an empty "
+            "venv path; Pars RAG will mark environments that it creates."
         )
 
 
