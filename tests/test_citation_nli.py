@@ -51,6 +51,9 @@ def test_pair_scoring_uses_bounded_microbatches():
     class _Tokenizer:
         def __call__(self, premises, hypotheses, **_kwargs):
             assert len(premises) == len(hypotheses)
+            assert _kwargs["truncation"] is False
+            if not _kwargs.get("return_tensors"):
+                return {"input_ids": [[1, 2, 3] for _ in premises]}
             batch_sizes.append(len(premises))
             return {"input_ids": _Tensor()}
 
@@ -84,3 +87,67 @@ def test_pair_scoring_uses_bounded_microbatches():
     assert scores is not None
     assert len(scores) == 5
     assert scores[0].entailment == 0.8
+
+
+def test_long_pair_is_never_silently_truncated():
+    class Tokenizer:
+        def __call__(self, _premises, _hypotheses, **kwargs):
+            assert kwargs["truncation"] is False
+            return {"input_ids": [[1] * 65]}
+
+    class Model:
+        def __call__(self, **_encoded):
+            pytest.fail("An incomplete claim must never reach inference")
+
+    scorer = CitationNLIScorer(model_name="fake", max_length=64)
+    scorer._tokenizer = Tokenizer()
+    scorer._model = Model()
+    scorer._torch = SimpleNamespace(inference_mode=nullcontext)
+    scorer._label_indices = {"entailment": 0, "neutral": 1, "contradiction": 2}
+    assert (
+        scorer.score_pairs([("long premise", "claim with a contradictory tail")])
+        is None
+    )
+
+
+@pytest.mark.parametrize("stage", ["load", "predict"])
+def test_timeout_bounds_worker_count_and_recovers(monkeypatch, stage):
+    import threading
+
+    from src.rag.retrieval import citation_nli
+
+    entered = threading.Event()
+    release = threading.Event()
+    finished = threading.Event()
+    scorer = CitationNLIScorer(model_name="fake")
+    monkeypatch.setattr(citation_nli, "_SCORING_TIMEOUT_SECONDS", 0.02)
+
+    def blocked(*_args):
+        entered.set()
+        try:
+            release.wait(2)
+            return False if stage == "load" else None
+        finally:
+            finished.set()
+
+    monkeypatch.setattr(
+        scorer, "_ensure_loaded" if stage == "load" else "_score_pairs", blocked
+    )
+    try:
+        assert scorer.score_pairs([("evidence", "claim")]) is None
+        assert entered.is_set()
+        assert scorer._worker_lock.locked()
+        for _ in range(10):
+            assert scorer.score_pairs([("evidence", "claim")]) is None
+    finally:
+        release.set()
+        assert finished.wait(1)
+    # Wait for cleanup, without depending on thread scheduling after the event.
+    assert scorer._worker_lock.acquire(timeout=1)
+    scorer._worker_lock.release()
+    monkeypatch.setattr(scorer, "_score_pairs", lambda pairs: [])
+    assert scorer.score_pairs([("evidence", "claim")]) == []
+
+
+def test_empty_model_name_is_unavailable_without_loading():
+    assert CitationNLIScorer(model_name="").score_pairs([("evidence", "claim")]) is None

@@ -12,6 +12,10 @@ from src.config.logging import get_logger
 
 logger = get_logger(__name__)
 
+# Bound both lazy loading and inference. A timed-out native call cannot be
+# killed safely, so at most one daemon worker per cached scorer remains active.
+_SCORING_TIMEOUT_SECONDS = 10.0
+
 # Avoid importing TensorFlow through Transformers in this PyTorch-only service.
 os.environ.setdefault("USE_TF", "0")
 os.environ.setdefault("USE_TORCH", "1")
@@ -56,6 +60,7 @@ class CitationNLIScorer:
         self._load_failed = False
         self._lock = threading.Lock()
         self._predict_lock = threading.Lock()
+        self._worker_lock = threading.Lock()
 
     @staticmethod
     def _resolve_label_indices(model: Any) -> dict[str, int]:
@@ -141,6 +146,39 @@ class CitationNLIScorer:
 
         if not pairs:
             return []
+        if not self._worker_lock.acquire(blocking=False):
+            return None
+        completed = threading.Event()
+        result: list[list[NLIScore] | None] = [None]
+        # Copy caller-owned input before it can outlive this invocation.
+        pending = tuple(pairs)
+
+        def run() -> None:
+            try:
+                result[0] = self._score_pairs(pending)
+            except Exception as exc:
+                logger.error("citation_nli_scoring_failed", error=str(exc))
+            finally:
+                self._worker_lock.release()
+                completed.set()
+
+        worker = threading.Thread(target=run, daemon=True, name="citation-nli")
+        try:
+            worker.start()
+        except Exception:
+            self._worker_lock.release()
+            return None
+        if not completed.wait(_SCORING_TIMEOUT_SECONDS):
+            logger.warning("citation_nli_scoring_timeout")
+            return None
+        return result[0]
+
+    def _score_pairs(
+        self,
+        pairs: Sequence[tuple[str, str]],
+    ) -> list[NLIScore] | None:
+        if not pairs:
+            return []
         if not self._ensure_loaded():
             return None
         tokenizer = self._tokenizer
@@ -156,12 +194,22 @@ class CitationNLIScorer:
                     batch = pairs[start : start + self.batch_size]
                     premises = [str(pair[0]) for pair in batch]
                     hypotheses = [str(pair[1]) for pair in batch]
+                    untruncated = tokenizer(
+                        premises,
+                        hypotheses,
+                        padding=False,
+                        truncation=False,
+                    )
+                    if any(
+                        len(ids) > self.max_length for ids in untruncated["input_ids"]
+                    ):
+                        logger.warning("citation_nli_input_exceeds_limit")
+                        return None
                     encoded = tokenizer(
                         premises,
                         hypotheses,
                         padding=True,
-                        truncation=True,
-                        max_length=self.max_length,
+                        truncation=False,
                         return_tensors="pt",
                     )
                     encoded = {
