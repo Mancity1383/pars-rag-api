@@ -4,30 +4,38 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from math import isfinite
 from typing import Any
 
 from src.rag.retrieval.citation_nli import NLIScore, SemanticScorer
 from src.rag.retrieval.text_signals import extract_identifiers, normalize_identifier
+from src.utils.language import detect_language_family
 from src.utils.lexical_resources import CITATION_OVERLAP_STOPWORDS
 from src.utils.persian_normalizer import normalize_search_text
 
 _CLAIM_BOUNDARY = re.compile(r"(?<=[.!?؟])\s+|[\r\n]+")
-_EVIDENCE_BOUNDARY = re.compile(r"(?<=[.!?؟؛;,،])\s+|[\r\n]+")
 _TOKEN_PATTERN = re.compile(
     r"[A-Za-z0-9_%.-]+|[\u0600-\u06ff]+(?:\u200c[\u0600-\u06ff]+)*"
 )
 _NUMBER_CORE = r"[-+]?\d+(?:[.,\u066b\u066c]\d+)*%?"
 _NUMBER_PATTERN = re.compile(rf"(?<![\w]){_NUMBER_CORE}(?![\w])")
+_COMPACT_MEASUREMENT_NUMBER = re.compile(
+    r"(?<!\w)(?P<number>[-+]?\d+(?:[.,\u066b\u066c]\d+)*)\s*"
+    r"(?P<unit>%|hz|khz|mhz|ghz|rpm|psi|kpa|mpa|pa|kg|km|cm|mm|m/s|m|s)(?!\w)",
+    re.IGNORECASE,
+)
 _UNIT_AFTER_NUMBER = re.compile(
-    rf"(?<![\w]){_NUMBER_CORE}\s*"
+    rf"(?<![\w])(?P<number>{_NUMBER_CORE})\s*"
     r"(?P<unit>°?\s*(?:[A-Za-zµμ]+(?:/[A-Za-z]+)?|"
     r"[\u0600-\u06ff]+(?:\u200c[\u0600-\u06ff]+)*))",
     re.IGNORECASE | re.UNICODE,
 )
 _NEGATION_PATTERN = re.compile(
     r"(?<!\w)(?:not|no|never|none|neither|nor|without|cannot|"
-    r"can't|won't|isn't|aren't|wasn't|weren't|doesn't|don't|didn't)(?!\w)"
-    r"|(?<!\w)(?:نیست|نبود|نبوده|ندارد|نداشت|نشد|نشده|نخواهد)(?!\w)"
+    r"can't|won't|isn't|aren't|wasn't|weren't|doesn't|don't|didn't|"
+    r"hasn't|haven't|hadn't|shouldn't|mustn't)(?!\w)"
+    r"|(?<!\w)(?:نیست|نبود|نبوده|ندارد|نداشت|نشد|نشده|نخواهد|فاقد|نباید)(?!\w)"
     r"|(?<!\w)نمی(?:\u200c)?[\u0600-\u06ff]+",
     re.IGNORECASE | re.UNICODE,
 )
@@ -55,7 +63,84 @@ _UNIT_ALIASES = {
     "ریال": "rial",
     "bar": "bar",
     "بار": "bar",
+    "psi": "psi",
+    "pa": "pascal",
+    "kpa": "kilopascal",
+    "mpa": "megapascal",
+    "hz": "hertz",
+    "khz": "kilohertz",
+    "mhz": "megahertz",
+    "ghz": "gigahertz",
+    "rpm": "rpm",
+    "°c": "celsius",
+    "c": "celsius",
+    "celsius": "celsius",
+    "سانتیگراد": "celsius",
+    "سانتی\u200cگراد": "celsius",
+    "°f": "fahrenheit",
+    "f": "fahrenheit",
+    "fahrenheit": "fahrenheit",
+    "فارنهایت": "fahrenheit",
+    "m": "meter",
+    "meter": "meter",
+    "meters": "meter",
+    "metre": "meter",
+    "metres": "meter",
+    "متر": "meter",
+    "cm": "centimeter",
+    "mm": "millimeter",
+    "m/s": "meter_per_second",
+    "meter/second": "meter_per_second",
+    "meters/second": "meter_per_second",
+    "s": "second",
+    "sec": "second",
+    "second": "second",
+    "seconds": "second",
+    "ثانیه": "second",
 }
+
+_COMPACT_MEASUREMENT = re.compile(
+    r"[-+]?\d+(?:\.\d+)?(?:%|hz|khz|mhz|ghz|rpm|psi|kpa|mpa|pa|kg|km|cm|mm|m|s|ms|v|w|kw|mw)",
+    re.IGNORECASE,
+)
+_CLAUSE_BOUNDARY = re.compile(
+    r"(?<=[.!?؟؛;])\s+|[\r\n]+|(?<=[,،])\s*(?=(?:and|but|while|whereas|و|اما|ولی)\b)",
+    re.IGNORECASE,
+)
+_CONJUNCTION_BOUNDARY = re.compile(
+    r"\s+(?:and|but|while|whereas|و|اما|ولی)\s+", re.IGNORECASE
+)
+
+_DIRECTION_CONTRASTS = (
+    (
+        re.compile(
+            r"(?<!\w)(?:increase(?:d|s|ing)?|rise|rises|rose|risen|rising|"
+            r"grow|grows|grew|grown|growth|higher|upward|افزایش|رشد|بیشتر)(?!\w)",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"(?<!\w)(?:decrease(?:d|s|ing)?|fall|falls|fell|fallen|falling|"
+            r"drop|drops|dropped|decline(?:d|s)?|lower|downward|کاهش|افت|کمتر)(?!\w)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        re.compile(r"(?<!\w)(?:before|earlier|prior|قبل|پیش)(?!\w)", re.IGNORECASE),
+        re.compile(r"(?<!\w)(?:after|later|subsequent|بعد|پس)(?!\w)", re.IGNORECASE),
+    ),
+    (
+        re.compile(
+            r"(?<!\w)(?:maximum|max|highest|بیشترین|حداکثر)(?!\w)", re.IGNORECASE
+        ),
+        re.compile(r"(?<!\w)(?:minimum|min|lowest|کمترین|حداقل)(?!\w)", re.IGNORECASE),
+    ),
+    (
+        re.compile(r"(?<!\w)(?:active|enabled|open|فعال|باز)(?!\w)", re.IGNORECASE),
+        re.compile(
+            r"(?<!\w)(?:inactive|disabled|closed|غیرفعال|بسته)(?!\w)", re.IGNORECASE
+        ),
+    ),
+)
 
 
 @dataclass(frozen=True)
@@ -69,41 +154,96 @@ class CitationVerification:
 
 @dataclass(frozen=True)
 class _ResolvedSpan:
+    claim_index: int
     claim: str
     source_id: str
     quote: str
     start: int
     end: int
+    chunk_id: str | None = None
+    excerpt_index: int | None = None
+    evidence_text: str = ""
+
+
+@dataclass(frozen=True)
+class _EvidenceSegment:
+    source_id: str
+    text: str
+    chunk_id: str | None
+    excerpt_index: int | None
 
 
 def _content_tokens(value: str) -> set[str]:
-    return {
-        cleaned
-        for token in _TOKEN_PATTERN.findall(
-            normalize_search_text(value, ascii_digits=True)
-        )
-        if (cleaned := token.strip("._-%"))
-        and len(cleaned) > 1
-        and cleaned not in CITATION_OVERLAP_STOPWORDS
-    }
+    tokens: set[str] = set()
+    for token in _TOKEN_PATTERN.findall(
+        normalize_search_text(value, ascii_digits=True)
+    ):
+        cleaned = token.strip("._-%")
+        if (
+            not cleaned
+            or len(cleaned) <= 1
+            or cleaned in CITATION_OVERLAP_STOPWORDS
+            or (any(character.isdigit() for character in cleaned) and _numbers(cleaned))
+        ):
+            continue
+        tokens.add(cleaned)
+    return tokens
+
+
+def _canonical_number(raw: str) -> str:
+    """Canonicalize a number without conflating decimal and thousands syntax."""
+
+    value = str(raw).translate(_NUMBER_TRANSLATION).rstrip("%")
+    if re.fullmatch(r"[-+]?\d{1,3}(?:,\d{3})+", value):
+        value = value.replace(",", "")
+    elif "," in value and "." not in value:
+        value = value.replace(",", ".")
+    try:
+        parsed = Decimal(value)
+    except InvalidOperation:
+        return value
+    if not parsed.is_finite():
+        return value
+    canonical = format(parsed, "f")
+    if "." in canonical:
+        canonical = canonical.rstrip("0").rstrip(".")
+    return "0" if canonical in {"", "-0", "+0"} else canonical
 
 
 def _numbers(value: str) -> set[str]:
-    return {
-        number.translate(_NUMBER_TRANSLATION)
-        for number in _NUMBER_PATTERN.findall(
-            normalize_search_text(value, ascii_digits=True)
-        )
-    }
+    normalized = normalize_search_text(value, ascii_digits=True)
+    raw_numbers = list(_NUMBER_PATTERN.findall(normalized))
+    raw_numbers.extend(
+        match.group("number")
+        for match in _COMPACT_MEASUREMENT_NUMBER.finditer(normalized)
+    )
+    return {_canonical_number(number) for number in raw_numbers if number}
 
 
 def _units(value: str) -> set[str]:
     normalized = normalize_search_text(value, ascii_digits=True)
     units: set[str] = set()
+    percent_pattern = (
+        r"(?<!\w)[-+]?\d+(?:[.,\u066b\u066c]\d+)*\s*(?:%|٪)(?!\w)"
+        rf"|(?<!\w){_NUMBER_CORE}\s*(?:percent(?:age)?|درصد)(?!\w)"
+    )
+    if re.search(percent_pattern, normalized, re.IGNORECASE):
+        units.add("percent")
+    multiword_units = (
+        (r"degrees?\s+celsius|درجه\s+سانتی(?:\u200c|\s)?گراد", "celsius"),
+        (r"degrees?\s+fahrenheit|درجه\s+فارنهایت", "fahrenheit"),
+        (r"meters?\s+per\s+second|متر\s+بر\s+ثانیه", "meter_per_second"),
+    )
+    for pattern, canonical in multiword_units:
+        if re.search(
+            rf"(?<!\w){_NUMBER_CORE}\s*{pattern}(?!\w)", normalized, re.IGNORECASE
+        ):
+            units.add(canonical)
     for match in _UNIT_AFTER_NUMBER.finditer(normalized):
         unit = re.sub(r"\s+", "", match.group("unit")).casefold()
-        if unit and unit not in CITATION_OVERLAP_STOPWORDS:
-            units.add(_UNIT_ALIASES.get(unit, unit))
+        canonical = _UNIT_ALIASES.get(unit)
+        if canonical:
+            units.add(canonical)
     return units
 
 
@@ -117,6 +257,7 @@ def _identifiers(value: str) -> set[str]:
         normalized
         for item in extract_identifiers(value)
         if (normalized := normalize_identifier(item))
+        and not _COMPACT_MEASUREMENT.fullmatch(normalized)
         and (
             any(character.isalpha() for character in normalized)
             or any(separator in normalized for separator in ("-", "_", "/", "."))
@@ -124,12 +265,40 @@ def _identifiers(value: str) -> set[str]:
     }
 
 
-def _citation_evidence(citation: dict[str, Any]) -> str:
+def _citation_segments(citation: dict[str, Any]) -> list[_EvidenceSegment]:
+    """Return real source excerpts without creating cross-excerpt text."""
+
+    source_id = str(citation.get("source_id") or "").strip().casefold()
+    segments: list[_EvidenceSegment] = []
+    seen: set[str] = set()
     excerpts = citation.get("excerpts") or []
-    excerpt_text = " ".join(
-        str(item.get("content") or "") for item in excerpts if isinstance(item, dict)
-    )
-    return " ".join((str(citation.get("content") or ""), excerpt_text)).strip()
+    if isinstance(excerpts, list):
+        for index, item in enumerate(excerpts):
+            if not isinstance(item, dict):
+                continue
+            text = str(item.get("content") or "").strip()
+            if not text or text in seen:
+                continue
+            seen.add(text)
+            segments.append(
+                _EvidenceSegment(
+                    source_id=source_id,
+                    text=text,
+                    chunk_id=str(item.get("chunk_id") or "").strip() or None,
+                    excerpt_index=index,
+                )
+            )
+    content = str(citation.get("content") or "").strip()
+    if content and not segments:
+        segments.append(
+            _EvidenceSegment(
+                source_id=source_id,
+                text=content,
+                chunk_id=str(citation.get("chunk_id") or "").strip() or None,
+                excerpt_index=None,
+            )
+        )
+    return segments
 
 
 _DISCOURSE_FRAMING = re.compile(
@@ -179,10 +348,129 @@ def _hard_signals_match(claim: str, evidence: str) -> bool:
     )
 
 
-def _segment_supports_claim(claim: str, evidence: str) -> bool:
-    if _has_negation(claim) != _has_negation(evidence):
+def _directional_conflict(claim: str, evidence: str) -> bool:
+    normalized_claim = normalize_search_text(claim, ascii_digits=True)
+    normalized_evidence = normalize_search_text(evidence, ascii_digits=True)
+    for left, right in _DIRECTION_CONTRASTS:
+        claim_left = bool(left.search(normalized_claim))
+        claim_right = bool(right.search(normalized_claim))
+        evidence_left = bool(left.search(normalized_evidence))
+        evidence_right = bool(right.search(normalized_evidence))
+        if claim_left != claim_right and evidence_left != evidence_right:
+            if (claim_left and evidence_right) or (claim_right and evidence_left):
+                return True
+    return False
+
+
+def _nearest_number_attributes(value: str) -> dict[str, set[str]]:
+    """Bind each number to nearby preceding content words within its clause."""
+
+    bindings: dict[str, set[str]] = {}
+    normalized = normalize_search_text(value, ascii_digits=True)
+    clauses = [
+        part
+        for clause in _CLAUSE_BOUNDARY.split(normalized)
+        for part in _CONJUNCTION_BOUNDARY.split(clause)
+    ]
+    for clause in clauses:
+        tokens = list(_TOKEN_PATTERN.finditer(clause))
+        for index, token_match in enumerate(tokens):
+            token = token_match.group(0)
+            number_values = _numbers(token)
+            if not number_values:
+                continue
+            attributes: list[str] = []
+            for previous in reversed(tokens[:index]):
+                candidate = previous.group(0).strip("._-%").casefold()
+                if not candidate or candidate in CITATION_OVERLAP_STOPWORDS:
+                    continue
+                if _numbers(candidate) or candidate in _UNIT_ALIASES:
+                    continue
+                if _COMPACT_MEASUREMENT.fullmatch(candidate):
+                    continue
+                attributes.append(candidate)
+                if len(attributes) == 2:
+                    break
+            for number in number_values:
+                bindings.setdefault(number, set()).update(attributes)
+    return bindings
+
+
+def _number_attributes_match(claim: str, evidence: str) -> bool:
+    claim_numbers = _numbers(claim)
+    if not claim_numbers:
+        return True
+    claim_language = detect_language_family(claim)
+    evidence_language = detect_language_family(evidence)
+    if claim_language != evidence_language and "unknown" not in {
+        claim_language,
+        evidence_language,
+    }:
+        return True
+    claim_bindings = _nearest_number_attributes(claim)
+    evidence_bindings = _nearest_number_attributes(evidence)
+    for number in claim_numbers:
+        claim_attributes = claim_bindings.get(number, set())
+        if not claim_attributes:
+            continue
+        evidence_attributes = evidence_bindings.get(number, set())
+        required = min(2, len(claim_attributes))
+        if len(claim_attributes & evidence_attributes) < required:
+            return False
+    return True
+
+
+def _negation_conflict(claim: str, evidence: str) -> bool:
+    clauses = [
+        item.strip() for item in _CLAUSE_BOUNDARY.split(evidence) if item.strip()
+    ]
+    if not clauses:
         return False
-    if not _hard_signals_match(claim, evidence):
+    claim_tokens = _content_tokens(claim)
+    best = max(clauses, key=lambda item: len(claim_tokens & _content_tokens(item)))
+    if len(clauses) > 1 and not (claim_tokens & _content_tokens(best)):
+        return False
+    return _has_negation(claim) != _has_negation(best)
+
+
+def _compound_hard_parts_match(claim: str, evidence: str) -> bool:
+    claim_language = detect_language_family(claim)
+    evidence_language = detect_language_family(evidence)
+    if claim_language != evidence_language and "unknown" not in {
+        claim_language,
+        evidence_language,
+    }:
+        return True
+    parts = [
+        part.strip() for part in _CONJUNCTION_BOUNDARY.split(claim) if part.strip()
+    ]
+    if len(parts) < 2:
+        return True
+    evidence_tokens = _content_tokens(evidence)
+    direction_patterns = [pattern for pair in _DIRECTION_CONTRASTS for pattern in pair]
+    for part in parts:
+        has_hard_predicate = (
+            bool(_numbers(part) or _units(part) or _identifiers(part))
+            or _has_negation(part)
+            or any(pattern.search(part) for pattern in direction_patterns)
+        )
+        if has_hard_predicate and not (_content_tokens(part) & evidence_tokens):
+            return False
+    return True
+
+
+def _hard_constraints_match(claim: str, evidence: str) -> bool:
+    return (
+        _hard_signals_match(claim, evidence)
+        and not _directional_conflict(claim, evidence)
+        and not _negation_conflict(claim, evidence)
+        and _number_attributes_match(claim, evidence)
+        and _compound_hard_parts_match(claim, evidence)
+    )
+
+
+def _segment_supports_claim(claim: str, evidence: str) -> bool:
+    if not _hard_constraints_match(claim, evidence):
         return False
     claim_numbers = _numbers(claim)
     claim_identifiers = _identifiers(claim)
@@ -192,8 +480,11 @@ def _segment_supports_claim(claim: str, evidence: str) -> bool:
         if not claim_tokens:
             return True
         required_overlap = min(2, len(claim_tokens))
-        return len(overlap) >= required_overlap and len(overlap) / len(claim_tokens) >= 0.5
-    return len(overlap) >= 2 and len(overlap) / max(1, len(claim_tokens)) >= 0.35
+        return (
+            len(overlap) >= required_overlap
+            and len(overlap) / len(claim_tokens) >= 0.75
+        )
+    return len(overlap) >= 2 and len(overlap) / max(1, len(claim_tokens)) >= 0.80
 
 
 def _supports_claim_lexically(claim: str, evidence: str) -> bool:
@@ -206,26 +497,33 @@ def _supports_claim_lexically(claim: str, evidence: str) -> bool:
         normalized_evidence,
         flags=re.UNICODE,
     ):
-        return _hard_signals_match(claim, evidence)
-    # A single factual claim can legitimately summarize a comma/semicolon
-    # separated list (for example three report numbers or three degrees of
-    # freedom).  Test the complete, explicitly selected quote before splitting
-    # it into sentence fragments; otherwise every fragment is missing some of
-    # the claim's hard signals and an exactly grounded list is falsely rejected.
-    if _segment_supports_claim(claim, evidence):
-        return True
+        return _hard_constraints_match(claim, evidence)
     segments = [
         segment.strip()
-        for segment in _EVIDENCE_BOUNDARY.split(evidence)
+        for segment in _CLAUSE_BOUNDARY.split(evidence)
         if segment.strip()
     ]
-    return any(_segment_supports_claim(claim, segment) for segment in segments)
+    if any(_segment_supports_claim(claim, segment) for segment in segments):
+        return True
+
+    # Numeric values and identifiers must be grounded in the same clause as
+    # the claimed attribute.  Aggregating tokens across clauses can otherwise
+    # turn "temperature was monitored, pressure was 12" into false support for
+    # "temperature is 12".  Exact full-claim matches were already accepted
+    # above; semantic entailment can still validate genuine cross-clause lists.
+    if len(segments) > 1 and (_numbers(claim) or _identifiers(claim)):
+        return False
+
+    # A non-numeric claim can legitimately summarize a comma/semicolon-separated
+    # list.  In that case the complete, explicitly selected quote is the proper
+    # lexical surface rather than an arbitrary fragment.
+    return _segment_supports_claim(claim, evidence)
 
 
 def _resolve_claim_spans(
     claims: list[str],
     claim_attributions: list[dict[str, Any]],
-    evidence_by_source: dict[str, str],
+    evidence_by_source: dict[str, list[_EvidenceSegment]],
 ) -> tuple[list[_ResolvedSpan], list[str], list[str]]:
     by_claim: dict[str, dict[str, Any]] = {}
     duplicate_claims: set[str] = set()
@@ -241,7 +539,7 @@ def _resolve_claim_spans(
     resolved: list[_ResolvedSpan] = []
     unsupported: list[str] = []
     invalid_sources: list[str] = []
-    for claim in claims:
+    for claim_index, claim in enumerate(claims):
         claim_key = _claim_key(claim)
         if claim_key in duplicate_claims:
             unsupported.append(claim)
@@ -261,16 +559,35 @@ def _resolve_claim_spans(
             raw_source_id = str(raw_span.get("source_id") or "").strip()
             source_id = raw_source_id.casefold()
             quote = str(raw_span.get("quote") or "").strip()
-            evidence = evidence_by_source.get(source_id)
-            if not source_id or evidence is None:
+            source_segments = evidence_by_source.get(source_id)
+            if not source_id or not source_segments:
                 invalid_sources.append(raw_source_id or "<missing-source-id>")
                 continue
-            start = evidence.find(quote) if quote else -1
-            if start < 0:
+            matched_segment: _EvidenceSegment | None = None
+            start = -1
+            if quote:
+                for segment in source_segments:
+                    start = segment.text.find(quote)
+                    if start >= 0:
+                        matched_segment = segment
+                        break
+            if matched_segment is None:
                 invalid_sources.append(raw_source_id)
                 continue
             claim_has_span = True
-            resolved.append(_ResolvedSpan(claim, source_id, quote, start, start + len(quote)))
+            resolved.append(
+                _ResolvedSpan(
+                    claim_index=claim_index,
+                    claim=claim,
+                    source_id=source_id,
+                    quote=quote,
+                    start=start,
+                    end=start + len(quote),
+                    chunk_id=matched_segment.chunk_id,
+                    excerpt_index=matched_segment.excerpt_index,
+                    evidence_text=matched_segment.text,
+                )
+            )
         if not claim_has_span:
             unsupported.append(claim)
     return resolved, unsupported, invalid_sources
@@ -280,15 +597,42 @@ def _semantic_support(
     scores: list[NLIScore] | None,
     *,
     lexical_support: list[bool],
+    hard_constraints: list[bool],
+    exact_equivalence: list[bool] | None = None,
     entailment_threshold: float,
     contradiction_threshold: float,
     semantic_margin: float,
     semantic_required: bool,
 ) -> list[bool]:
+    exact = exact_equivalence or [False] * len(lexical_support)
+    if len(hard_constraints) != len(lexical_support) or len(exact) != len(
+        lexical_support
+    ):
+        return [False] * len(lexical_support)
     if scores is None or len(scores) != len(lexical_support):
-        return [False] * len(lexical_support) if semantic_required else lexical_support
+        return [
+            hard and (same if semantic_required else lexical)
+            for lexical, hard, same in zip(
+                lexical_support, hard_constraints, exact, strict=True
+            )
+        ]
     accepted: list[bool] = []
-    for lexical, score in zip(lexical_support, scores, strict=True):
+    for lexical, hard, same, score in zip(
+        lexical_support, hard_constraints, exact, scores, strict=True
+    ):
+        try:
+            values = (score.entailment, score.neutral, score.contradiction)
+        except (AttributeError, TypeError):
+            accepted.append(False)
+            continue
+        valid_score = (
+            all(isinstance(value, (int, float)) and isfinite(value) for value in values)
+            and all(0.0 <= value <= 1.0 for value in values)
+            and abs(sum(values) - 1.0) <= 0.05
+        )
+        if not hard or not valid_score:
+            accepted.append(False)
+            continue
         contradicted = (
             score.contradiction >= contradiction_threshold
             and score.contradiction > score.entailment
@@ -297,7 +641,8 @@ def _semantic_support(
             score.entailment >= entailment_threshold
             and score.entailment - score.contradiction >= semantic_margin
         )
-        accepted.append(not contradicted and (lexical or entailed))
+        supported = (same or entailed) if semantic_required else (lexical or entailed)
+        accepted.append(not contradicted and supported)
     return accepted
 
 
@@ -341,7 +686,9 @@ def verify_answer_citations(
     for citation in normalized_citations:
         raw_required = citation.get("required_source_ids") or []
         required_sources = (
-            raw_required if isinstance(raw_required, (list, tuple, set)) else [raw_required]
+            raw_required
+            if isinstance(raw_required, (list, tuple, set))
+            else [raw_required]
         )
         for required in required_sources:
             source_id = str(required).strip().casefold()
@@ -353,7 +700,7 @@ def verify_answer_citations(
         return CitationVerification(False, [], claims, sorted(missing_required_sources))
 
     evidence_by_source = {
-        str(citation.get("source_id") or "").casefold(): _citation_evidence(citation)
+        str(citation.get("source_id") or "").casefold(): _citation_segments(citation)
         for citation in normalized_citations
     }
     if require_claim_spans and not claim_attributions:
@@ -365,15 +712,51 @@ def verify_answer_citations(
         )
         if unsupported or span_errors:
             return CitationVerification(False, [], unsupported or claims, span_errors)
-        lexical = [_supports_claim_lexically(span.claim, span.quote) for span in spans]
-        scores = (
-            semantic_scorer.score_pairs([(span.quote, span.claim) for span in spans])
-            if semantic_scorer is not None
-            else None
-        )
+
+        spans_by_claim: dict[int, list[_ResolvedSpan]] = {}
+        for span in spans:
+            spans_by_claim.setdefault(span.claim_index, []).append(span)
+        grouped: list[tuple[int, str, list[_ResolvedSpan], str]] = []
+        for claim_index, claim in enumerate(claims):
+            claim_spans = spans_by_claim.get(claim_index, [])
+            if not claim_spans:
+                continue
+            evidence_parts = list(
+                dict.fromkeys(
+                    span.evidence_text for span in claim_spans if span.evidence_text
+                )
+            )
+            grouped.append((claim_index, claim, claim_spans, "\n".join(evidence_parts)))
+
+        lexical = [
+            _supports_claim_lexically(claim, premise)
+            for _, claim, _, premise in grouped
+        ]
+        hard_constraints = [
+            _hard_constraints_match(claim, premise)
+            and not any(
+                _directional_conflict(claim, span.evidence_text) for span in claim_spans
+            )
+            for _, claim, claim_spans, premise in grouped
+        ]
+        exact = [
+            _claim_key(claim) == _claim_key(premise) for _, claim, _, premise in grouped
+        ]
+        try:
+            scores = (
+                semantic_scorer.score_pairs(
+                    [(premise, claim) for _, claim, _, premise in grouped]
+                )
+                if semantic_scorer is not None
+                else None
+            )
+        except Exception:
+            scores = None
         accepted = _semantic_support(
             scores,
             lexical_support=lexical,
+            hard_constraints=hard_constraints,
+            exact_equivalence=exact,
             entailment_threshold=entailment_threshold,
             contradiction_threshold=contradiction_threshold,
             semantic_margin=semantic_margin,
@@ -382,25 +765,46 @@ def verify_answer_citations(
         supported_claims: set[str] = set()
         supported_sources: set[str] = set()
         claim_support: list[dict[str, Any]] = []
-        score_items: list[NLIScore | None] = list(scores) if scores is not None else [None] * len(spans)
-        for span, is_supported, score in zip(
-            spans, accepted, score_items, strict=True
+        score_items: list[NLIScore | None] = (
+            list(scores)
+            if scores is not None and len(scores) == len(grouped)
+            else [None] * len(grouped)
+        )
+        answer_cursor = 0
+        answer_offsets: dict[int, tuple[int, int]] = {}
+        for claim_index, claim in enumerate(claims):
+            answer_start = answer.find(claim, answer_cursor)
+            if answer_start < 0:
+                answer_start = answer.find(claim)
+            answer_end = answer_start + len(claim) if answer_start >= 0 else -1
+            answer_offsets[claim_index] = (answer_start, answer_end)
+            if answer_end >= 0:
+                answer_cursor = answer_end
+        for group, is_supported, score in zip(
+            grouped, accepted, score_items, strict=True
         ):
             if not is_supported:
                 continue
-            supported_claims.add(_claim_key(span.claim))
-            supported_sources.add(span.source_id)
-            claim_support.append(
-                {
-                    "claim": span.claim,
-                    "source_id": span.source_id.upper(),
-                    "quote": span.quote,
-                    "start": span.start,
-                    "end": span.end,
-                    "entailment": None if score is None else score.entailment,
-                    "contradiction": None if score is None else score.contradiction,
-                }
-            )
+            claim_index, claim, claim_spans, _premise = group
+            supported_claims.add(_claim_key(claim))
+            for span in claim_spans:
+                supported_sources.add(span.source_id)
+                answer_start, answer_end = answer_offsets[claim_index]
+                claim_support.append(
+                    {
+                        "claim": claim,
+                        "source_id": span.source_id.upper(),
+                        "quote": span.quote,
+                        "start": span.start,
+                        "end": span.end,
+                        "chunk_id": span.chunk_id,
+                        "excerpt_index": span.excerpt_index,
+                        "answer_start": answer_start,
+                        "answer_end": answer_end,
+                        "entailment": None if score is None else score.entailment,
+                        "contradiction": None if score is None else score.contradiction,
+                    }
+                )
         unsupported_claims = [
             claim for claim in claims if _claim_key(claim) not in supported_claims
         ]
@@ -409,10 +813,50 @@ def verify_answer_citations(
         unsupported_claims = []
         claim_support = []
         for claim in claims:
+            candidates = [
+                (source_id, segment)
+                for source_id, segments in evidence_by_source.items()
+                for segment in segments
+                if source_id and segment.text
+            ]
+            lexical = [
+                _supports_claim_lexically(claim, segment.text)
+                for _source_id, segment in candidates
+            ]
+            hard_constraints = [
+                _hard_constraints_match(claim, segment.text)
+                for _source_id, segment in candidates
+            ]
+            exact = [
+                _claim_key(claim) == _claim_key(segment.text)
+                for _source_id, segment in candidates
+            ]
+            try:
+                scores = (
+                    semantic_scorer.score_pairs(
+                        [(segment.text, claim) for _source_id, segment in candidates]
+                    )
+                    if semantic_scorer is not None
+                    else None
+                )
+            except Exception:
+                scores = None
+            accepted = _semantic_support(
+                scores,
+                lexical_support=lexical,
+                hard_constraints=hard_constraints,
+                exact_equivalence=exact,
+                entailment_threshold=entailment_threshold,
+                contradiction_threshold=contradiction_threshold,
+                semantic_margin=semantic_margin,
+                semantic_required=semantic_required,
+            )
             supporting = {
                 source_id
-                for source_id, evidence in evidence_by_source.items()
-                if source_id and _supports_claim_lexically(claim, evidence)
+                for (source_id, _segment), is_supported in zip(
+                    candidates, accepted, strict=True
+                )
+                if is_supported
             }
             if not supporting:
                 unsupported_claims.append(claim)
@@ -491,37 +935,57 @@ def infer_verified_answer_citations(
         source_ids.add(source_id)
         normalized.append(citation)
 
-    candidates: list[tuple[str, str, str, bool]] = []
+    candidates: list[tuple[str, str, str, bool, bool, bool]] = []
     for claim in claims:
         for citation in normalized:
             source_id = str(citation["source_id"]).casefold()
-            quote = _citation_evidence(citation)
-            if not quote or not _hard_signals_match(claim, quote):
-                continue
-            candidates.append(
-                (claim, source_id, quote, _supports_claim_lexically(claim, quote))
-            )
+            for segment in _citation_segments(citation):
+                quote = segment.text
+                hard = _hard_constraints_match(claim, quote)
+                if not quote or not hard:
+                    continue
+                candidates.append(
+                    (
+                        claim,
+                        source_id,
+                        quote,
+                        _supports_claim_lexically(claim, quote),
+                        hard,
+                        _claim_key(claim) == _claim_key(quote),
+                    )
+                )
     if not candidates:
         return CitationVerification(False, [], claims, [])
 
-    semantic_scores = (
-        semantic_scorer.score_pairs([(quote, claim) for claim, _, quote, _ in candidates])
-        if semantic_scorer is not None
-        else None
-    )
+    try:
+        semantic_scores = (
+            semantic_scorer.score_pairs(
+                [(quote, claim) for claim, _, quote, _, _, _ in candidates]
+            )
+            if semantic_scorer is not None
+            else None
+        )
+    except Exception:
+        semantic_scores = None
     accepted = _semantic_support(
         semantic_scores,
-        lexical_support=[lexical for _, _, _, lexical in candidates],
+        lexical_support=[lexical for _, _, _, lexical, _, _ in candidates],
+        hard_constraints=[hard for _, _, _, _, hard, _ in candidates],
+        exact_equivalence=[same for _, _, _, _, _, same in candidates],
         entailment_threshold=entailment_threshold,
         contradiction_threshold=contradiction_threshold,
         semantic_margin=semantic_margin,
         semantic_required=semantic_required,
     )
-    scored = list(semantic_scores) if semantic_scores is not None else [None] * len(candidates)
+    scored = (
+        list(semantic_scores)
+        if semantic_scores is not None
+        else [None] * len(candidates)
+    )
 
     selected: dict[str, tuple[str, str]] = {}
     selected_rank: dict[str, tuple[int, float, int]] = {}
-    for (claim, source_id, quote, lexical), supported, score in zip(
+    for (claim, source_id, quote, lexical, _hard, _same), supported, score in zip(
         candidates,
         accepted,
         scored,
@@ -530,7 +994,9 @@ def infer_verified_answer_citations(
         if not supported:
             continue
         claim_key = _claim_key(claim)
-        semantic_margin_score = 0.0 if score is None else score.entailment - score.contradiction
+        semantic_margin_score = (
+            0.0 if score is None else score.entailment - score.contradiction
+        )
         rank = (int(lexical), semantic_margin_score, -len(quote))
         if claim_key not in selected_rank or rank > selected_rank[claim_key]:
             selected_rank[claim_key] = rank

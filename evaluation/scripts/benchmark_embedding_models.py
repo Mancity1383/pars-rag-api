@@ -933,6 +933,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         except Exception:
             device = "cpu"
 
+    gpu_name = None
+    cuda_runtime = None
+    if device == "cuda":
+        try:
+            import torch
+
+            gpu_name = torch.cuda.get_device_name(0)
+            cuda_runtime = torch.version.cuda
+        except Exception:
+            pass
+
     results = []
     per_query: dict[str, dict[str, list[float]]] = {}
     for spec in runnable:
@@ -964,6 +975,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             "exact_search": True,
             "positive_qrel_threshold": 0,
             "primary_metric": "nDCG@10",
+            "requested_device": args.device,
+            "resolved_device": device,
+            "requested_batch_size": args.batch_size,
+            "ranking_top_k": max(100, args.top_k),
+            "max_queries": args.max_queries,
+            "smoke_max_documents": args.smoke_max_documents,
+            "latency_queries": args.latency_queries,
             "seed": args.seed,
         },
         "environment": {
@@ -973,6 +991,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "pandas": pd.__version__,
             "sentence_transformers": _package_version("sentence-transformers"),
             "torch": _package_version("torch"),
+            "gpu_name": gpu_name,
+            "cuda_runtime": cuda_runtime,
         },
         "dataset": {
             "path": str(args.dataset.resolve()),

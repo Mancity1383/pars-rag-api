@@ -212,8 +212,7 @@ def test_cross_page_child_citation_preserves_page_range():
     )
 
     assert texts[0].startswith(
-        "[SOURCE S1] filename=generic.xlsx; page=7-8; "
-        "chunk_id=child-cross-page"
+        "[SOURCE S1] filename=generic.xlsx; page=7-8; " "chunk_id=child-cross-page"
     )
     assert citations[0]["page"] == 7
     assert citations[0]["page_end"] == 8
@@ -334,9 +333,7 @@ def test_grounded_response_fails_closed_on_duplicate_source_ids():
 
 
 def test_procedural_completeness_detector_rejects_heading_only_answer():
-    texts = [
-        "۱. محاسبه همسایگی\n۲. تعیین نقاط هسته‌ای\n۳. تشکیل خوشه‌ها"
-    ]
+    texts = ["۱. محاسبه همسایگی\n۲. تعیین نقاط هسته‌ای\n۳. تشکیل خوشه‌ها"]
 
     assert _is_severely_incomplete_procedural_answer(
         "مراحل اجرای الگوریتم چیست؟",
@@ -387,7 +384,11 @@ def test_grounded_generation_retries_one_heading_only_procedural_answer():
             }
         ],
         llm_registry={"chat_llm": LLM()},
-        config={"llm_multimodal_enabled": False},
+        config={
+            "llm_multimodal_enabled": False,
+            "citation_require_claim_spans": False,
+            "citation_nli_enabled": False,
+        },
     )
 
     assert len(calls) == 2
@@ -408,9 +409,7 @@ def test_grounded_generation_retries_missing_claim_attribution_once():
                     "claim_citations": [
                         {
                             "claim": claim,
-                            "evidence_spans": [
-                                {"source_id": "S1", "quote": evidence}
-                            ],
+                            "evidence_spans": [{"source_id": "S1", "quote": evidence}],
                         }
                     ],
                 }
@@ -473,6 +472,36 @@ def test_grounded_generation_infers_verified_span_when_mapping_is_omitted_twice(
     assert len(used) == 1
     assert used[0]["claim_spans"][0]["claim"] == claim
     assert used[0]["claim_spans"][0]["quote"] == evidence
+
+
+def test_grounded_generation_never_returns_an_unverified_factual_draft():
+    calls = []
+
+    class LLM:
+        def invoke(self, messages):
+            calls.append(messages)
+            return SimpleNamespace(content="The system pressure is 99 bar.")
+
+    answer, used = prepare_prompt_and_invoke_llm_with_citations(
+        "What is the system pressure?",
+        [
+            "[SOURCE S1] filename=system.pdf; page=1; chunk_id=c1\nThe pressure is 12 bar."
+        ],
+        [],
+        [],
+        [{"source_id": "S1", "content": "The pressure is 12 bar.", "page": 1}],
+        llm_registry={"chat_llm": LLM()},
+        config={
+            "llm_multimodal_enabled": False,
+            "citation_require_claim_spans": True,
+            "citation_nli_enabled": False,
+        },
+    )
+
+    assert len(calls) == 2
+    assert answer.startswith("The generated answer could not be verified")
+    assert "99" not in answer
+    assert used == []
 
 
 def test_grounded_generation_fails_instead_of_completing_twice_incomplete_answer():

@@ -608,6 +608,7 @@ def test_final_context_budget_prioritizes_anchor_and_preserves_display_order():
         max_total_chunks=3,
         token_budget=58,
         framing_token_reserve=24,
+        safety_factor=1.0,
         token_counter=lambda text: len(text.split()),
     )
 

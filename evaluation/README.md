@@ -5,7 +5,7 @@
 - [برنامه و وضعیت پژوهش Parser Router](PARSING_ROUTER_RESEARCH_2026.md)
 - [پایلوت parser نسخهٔ ۲](results/pdf_parser_pilot_v2.md)
 - [benchmark واحد preflight predictor](results/pdf_preflight_predictor_benchmark.md)
-- [benchmark کامل embedding فارسی](results/embedding_benchmark_tooka_full.md)
+- [benchmark کامل embedding فارسی: Tooka و Matina](results/embedding_benchmark_full.md)
 - [آزمون واقعی Spreadsheet Text-to-SQL](results/spreadsheet_text_to_sql_real_smoke.md)
 
 گزارش smoke embedding، پایلوت parser نسخهٔ ۱ و گزارش جداگانهٔ cascade حذف
@@ -239,9 +239,10 @@ are an explicit profile rather than hidden preprocessing.
 
 The full Matina model must already be present locally. Its official repository
 is gated and its CC-BY-NC-4.0 terms prohibit commercial use. A README-only
-partial download fails closed. `--smoke-max-documents` is available for code
-validation, but its sampled-corpus scores are labeled diagnostic and must not
-be reported as benchmark results.
+partial download fails closed. The completed full-corpus result is recorded in
+[`embedding_benchmark_full.md`](results/embedding_benchmark_full.md).
+`--smoke-max-documents` is available for code validation, but its sampled-corpus
+scores are labeled diagnostic and must not be reported as benchmark results.
 
 ## PDF page-router dataset and training
 

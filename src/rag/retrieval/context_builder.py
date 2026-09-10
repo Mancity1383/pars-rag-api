@@ -254,6 +254,7 @@ def _append_relational_citations(
         page = source.get("page", chunk.get("page_number", "Unknown"))
         row_number = source.get("row")
         citation_key = (
+            chunk.get("id"),
             document_id,
             page,
             source.get("sheet"),
@@ -431,7 +432,10 @@ def build_context_from_retrieved_chunks(
 
     for chunk in chunks:
         original = _as_mapping(chunk.get("original_content"))
-        chunk_text = _evidence_text(chunk, original)
+        # The answer model and verifier must see the same normalized, bounded
+        # surface; otherwise a quote could validate against hidden HTML or a
+        # suffix that never reached verification.
+        chunk_text = _clean_excerpt(_evidence_text(chunk, original), limit=6000)
         canonical_text = _canonical_context_value(chunk_text)
         relational_sources = _dict_list(original.get("relational_citations"))
         if relational_sources:
@@ -465,7 +469,7 @@ def build_context_from_retrieved_chunks(
         for table in _as_list(original.get("tables")):
             if table is None:
                 continue
-            structured_table = _structured_table(table)
+            structured_table = _clean_excerpt(_structured_table(table), limit=6000)
             canonical_table = _canonical_context_value(structured_table)
             duplicates_chunk = bool(canonical_table and canonical_text) and (
                 canonical_table == canonical_text

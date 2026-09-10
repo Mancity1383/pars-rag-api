@@ -222,3 +222,55 @@ def test_provider_images_fail_closed_for_invalid_or_zero_limits():
     assert _bounded_provider_images(payload, max_images="bad") == []
     assert _bounded_provider_images(payload, max_image_bytes="bad") == []
     assert _bounded_provider_images(payload, max_image_bytes=0) == []
+
+
+def test_prompt_and_verifier_share_the_same_cleaned_text_surface():
+    texts, _images, _tables, citations = build_context_from_retrieved_chunks(
+        [_chunk("doc-1", 1, content="<p>Alpha &amp; Beta</p>")],
+        database=_Database({"doc-1": "report.pdf"}),
+    )
+
+    assert texts[0].endswith("Alpha & Beta")
+    assert citations[0]["excerpts"][0]["content"] == "Alpha & Beta"
+
+
+def test_relational_results_at_same_source_location_keep_separate_groups():
+    chunks = [
+        {
+            "id": "sql-result-1",
+            "document_id": "result",
+            "page_number": 1,
+            "type": ["text"],
+            "content": "Total pressure: 30",
+            "original_content": {
+                "relational_citations": [
+                    {"document_id": "sheet", "sheet": "Data", "row": 2}
+                ]
+            },
+        },
+        {
+            "id": "sql-result-2",
+            "document_id": "result",
+            "page_number": 1,
+            "type": ["text"],
+            "content": "Total pressure: 40",
+            "original_content": {
+                "relational_citations": [
+                    {"document_id": "sheet", "sheet": "Data", "row": 2}
+                ]
+            },
+        },
+    ]
+
+    _texts, _images, _tables, citations = build_context_from_retrieved_chunks(
+        chunks,
+        database=_Database({"sheet": "data.xlsx"}),
+    )
+
+    assert len(citations) == 2
+    assert [item["content"] for item in citations] == [
+        "Total pressure: 30",
+        "Total pressure: 40",
+    ]
+    assert citations[0]["required_source_ids"] == ["S1"]
+    assert citations[1]["required_source_ids"] == ["S2"]

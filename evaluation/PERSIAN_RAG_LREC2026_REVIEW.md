@@ -37,7 +37,7 @@ defaults:
 
 | Paper idea / risk | Existing project state | Decision and implementation |
 |---|---|---|
-| Dense Persian embedding | Local Tooka-SBERT-V2-Large, 1024 dimensions | Keep as baseline; Matina is a gated candidate, not an automatic replacement. |
+| Dense Persian embedding | Local Tooka-SBERT-V2-Large, 1024 dimensions | Full FaMTEB comparison completed; keep plain Tooka because Matina did not show a statistically reliable improvement and is non-commercially licensed. |
 | Correct encoder protocol | Tooka was encoded without its documented retrieval prefixes | Added explicit `plain`, `symmetric`, and `tooka-v2` profiles. Tooka-V2 uses `سوال:` for queries and `متن:` for documents. |
 | Index/model compatibility | Model/profile changes could query old vectors silently | Every newly completed document records an embedding signature. Non-plain profiles reject unsigned or mismatched active indexes with HTTP 409 and require re-indexing. |
 | Chunk-size ablation | Real retrieval grid already reports Recall/MRR/nDCG | Removed the invalid 768-token default and reject grid points larger than the usable encoder window. |
@@ -55,12 +55,13 @@ difference excludes zero and the two-sided paired-randomization test has
 `p < 0.05`. Latency, peak GPU memory, disk size, and license are separate
 deployment gates.
 
-### Full-corpus Tooka result (166,819 documents, 799 evaluable queries)
+### Full-corpus Tooka–Matina result (166,819 documents, 799 evaluable queries)
 
 | Profile | nDCG@10 | MAP@100 | MRR@10 | Recall@10 | Recall@100 |
 |---|---:|---:|---:|---:|---:|
 | Current deployment (`plain`) | 0.4447 | 0.3591 | 0.6174 | 0.3747 | 0.7703 |
 | Official asymmetric Tooka-V2 | 0.4385 | 0.3496 | 0.6189 | 0.3621 | 0.7621 |
+| Matina (`symmetric`) | 0.4292 | 0.3424 | 0.6019 | 0.3628 | 0.7059 |
 
 For Tooka-V2 minus plain, the primary nDCG@10 difference is -0.0062 with a
 paired-bootstrap 95% interval of [-0.0128, 0.0001] and paired-randomization
@@ -69,7 +70,10 @@ is significantly lower for the asymmetric profile (difference -0.0095,
 95% CI [-0.0149, -0.0043], `p=0.0005`). The project must keep the current
 `plain` profile unless its own held-out company-safe benchmark shows a different
 result; the official Tooka prefix is supported but not enabled in the existing
-`.env`.
+`.env`. Matina minus plain Tooka has ΔnDCG@10 = -0.0155 with a 95% interval
+of [-0.0341, 0.0022] and `p=0.0970`; it also has lower Recall@100 (0.7059
+versus 0.7703). This is not evidence that Matina is significantly worse, but it
+does show that replacing Tooka is unsupported by this benchmark.
 
 The downloaded `PersianWebDocumentRetrieval` dataset declares its license as
 unknown, so it is suitable for internal research comparison only until dataset
@@ -79,8 +83,8 @@ without separate permission.
 
 ## Reproducible commands
 
-Full comparison after gated Matina access is approved and the model is
-downloaded:
+The completed full comparison can be reproduced after downloading the gated
+Matina model:
 
 ```powershell
 py -3.12 -m evaluation.scripts.benchmark_embedding_models `
@@ -90,8 +94,12 @@ py -3.12 -m evaluation.scripts.benchmark_embedding_models `
   --profile deployed=plain `
   --profile tooka-v2=tooka-v2 `
   --profile matina=symmetric `
-  --output evaluation/results/embedding_benchmark.json
+  --device cuda `
+  --batch-size 64 `
+  --output evaluation/results/embedding_benchmark_matina_full.json
 ```
+
+Canonical result: [`results/embedding_benchmark_full.md`](results/embedding_benchmark_full.md).
 
 Chunk-size comparison must use materialized results from real re-chunking and
 retrieval. It rejects a single reused ranking and encoder-overflowing configs:

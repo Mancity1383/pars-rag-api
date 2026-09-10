@@ -14,6 +14,7 @@ from src.rag.retrieval.citation_verifier import (
     infer_verified_answer_citations,
     verify_answer_citations,
 )
+from src.utils.language import detect_language_family
 from src.utils.text_patterns import WORD_TOKEN_PATTERN
 
 logger = get_logger(__name__)
@@ -387,6 +388,18 @@ def _attribution_retry_message(answer: str) -> HumanMessage:
     )
 
 
+def _grounding_failure_response(user_query: str) -> str:
+    if detect_language_family(user_query) == "fa":
+        return (
+            "پاسخ تولیدشده با شواهد بازیابی‌شده قابل تأیید نبود. "
+            "لطفاً سؤال را دقیق‌تر مطرح کنید."
+        )
+    return (
+        "The generated answer could not be verified against the retrieved evidence. "
+        "Please make the question more specific."
+    )
+
+
 def prepare_prompt_and_invoke_llm_with_citations(
     user_query: str,
     texts: list[str],
@@ -423,13 +436,9 @@ def prepare_prompt_and_invoke_llm_with_citations(
         retrieval_query=retrieval_query,
     )
     semantic_enabled = bool(config.get("citation_nli_enabled", True))
-    semantic_scorer = (
-        get_citation_nli_scorer(config) if semantic_enabled else None
-    )
+    semantic_scorer = get_citation_nli_scorer(config) if semantic_enabled else None
     verification_options = {
-        "require_claim_spans": bool(
-            config.get("citation_require_claim_spans", True)
-        ),
+        "require_claim_spans": bool(config.get("citation_require_claim_spans", True)),
         "semantic_scorer": semantic_scorer,
         "semantic_required": semantic_enabled,
         "entailment_threshold": float(
@@ -478,7 +487,6 @@ def prepare_prompt_and_invoke_llm_with_citations(
         citations,
         **verification_options,
     )
-    completion_retry_performed = False
     if _is_severely_incomplete_procedural_answer(user_query, answer, texts):
         logger.warning(
             "grounded_answer_incomplete_retrying",
@@ -500,7 +508,6 @@ def prepare_prompt_and_invoke_llm_with_citations(
             texts,
         ):
             answer, used_citations = retry_answer, retry_citations
-            completion_retry_performed = True
         else:
             logger.error(
                 "grounded_answer_incomplete_after_retry",
@@ -510,7 +517,7 @@ def prepare_prompt_and_invoke_llm_with_citations(
             raise GroundedAnswerIncompleteError(
                 "The answer model returned an incomplete procedural response twice."
             )
-    if citations and answer and not used_citations and not completion_retry_performed:
+    if citations and answer and not used_citations:
         logger.warning(
             "grounded_attribution_retrying",
             candidate_citation_count=len(citations),
@@ -548,6 +555,8 @@ def prepare_prompt_and_invoke_llm_with_citations(
                     candidate_citation_count=len(citations),
                     unsupported_claim_count=len(inferred.unsupported_claims),
                 )
+                answer = _grounding_failure_response(user_query)
+                used_citations = []
     logger.info(
         "grounded_source_attribution_completed",
         candidate_citation_count=len(citations),

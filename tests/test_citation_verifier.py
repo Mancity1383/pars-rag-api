@@ -200,20 +200,23 @@ def test_every_required_source_must_individually_support_atomic_result():
 
 
 def test_number_must_be_associated_with_the_claimed_attribute_clause():
-    result = verify_answer_citations(
-        "The motor temperature is 12.",
-        [
-            {
-                "source_id": "S1",
-                "content": (
-                    "The motor temperature was monitored, "
-                    "and the motor pressure was 12."
-                ),
-            }
-        ],
-    )
+    cases = [
+        (
+            "The motor temperature is 12.",
+            "The motor temperature was monitored, and the motor pressure was 12.",
+        ),
+        (
+            "دمای موتور ۱۲ است.",
+            "دمای موتور پایش شد، و فشار موتور ۱۲ بود.",
+        ),
+    ]
 
-    assert result.verified is False
+    for claim, evidence in cases:
+        result = verify_answer_citations(
+            claim,
+            [{"source_id": "S1", "content": evidence}],
+        )
+        assert result.verified is False
 
 
 def test_exact_phrase_matching_respects_word_boundaries_in_persian():
@@ -341,7 +344,7 @@ def test_multi_clause_list_claim_uses_the_complete_selected_span():
             }
         ],
         require_claim_spans=True,
-        semantic_scorer=_FixedSemanticScorer(NLIScore(0.33, 0.64, 0.03)),
+        semantic_scorer=_FixedSemanticScorer(NLIScore(0.90, 0.07, 0.03)),
         semantic_required=True,
     )
 
@@ -401,3 +404,224 @@ def test_strict_grounded_contract_rejects_legacy_source_only_output():
 
     assert answer == "The pressure is 12 bar."
     assert citations == []
+
+
+@pytest.mark.parametrize(
+    ("claim", "evidence"),
+    [
+        ("The pressure is 99 bar.", "The pressure is 12 bar."),
+        ("The pressure is 12 psi.", "The pressure is 12 bar."),
+        ("Device AX-99 is active.", "Device AX-12 is active."),
+        ("Revenue increased by 20 percent.", "Revenue decreased by 20 percent."),
+        ("درآمد ۲۰ درصد افزایش یافت.", "Revenue fell by 20 percent."),
+    ],
+)
+def test_high_nli_entailment_cannot_override_hard_conflicts(claim, evidence):
+    result = verify_answer_citations(
+        claim,
+        [{"source_id": "S1", "content": evidence}],
+        claim_attributions=[
+            {
+                "claim": claim,
+                "evidence_spans": [{"source_id": "S1", "quote": evidence}],
+            }
+        ],
+        require_claim_spans=True,
+        semantic_scorer=_FixedSemanticScorer(NLIScore(0.98, 0.01, 0.01)),
+        semantic_required=True,
+    )
+
+    assert result.verified is False
+
+
+def test_high_nli_cannot_swap_values_between_attributes():
+    claim = "The temperature is 12 and the pressure is 20."
+    evidence = "The temperature is 20 and the pressure is 12."
+
+    result = verify_answer_citations(
+        claim,
+        [{"source_id": "S1", "content": evidence}],
+        claim_attributions=[
+            {
+                "claim": claim,
+                "evidence_spans": [{"source_id": "S1", "quote": evidence}],
+            }
+        ],
+        require_claim_spans=True,
+        semantic_scorer=_FixedSemanticScorer(NLIScore(0.99, 0.005, 0.005)),
+        semantic_required=True,
+    )
+
+    assert result.verified is False
+
+
+def test_partial_compound_claim_is_not_accepted_by_one_supported_clause():
+    claim = "The motor is active and the valve is closed."
+    evidence = "The motor is active."
+
+    result = verify_answer_citations(
+        claim,
+        [{"source_id": "S1", "content": evidence}],
+        claim_attributions=[
+            {
+                "claim": claim,
+                "evidence_spans": [{"source_id": "S1", "quote": evidence}],
+            }
+        ],
+        require_claim_spans=True,
+        semantic_scorer=_FixedSemanticScorer(NLIScore(0.98, 0.01, 0.01)),
+        semantic_required=True,
+    )
+
+    assert result.verified is False
+
+
+def test_invalid_nan_semantic_score_fails_closed():
+    claim = "The pressure is 12 bar."
+    evidence = claim
+    result = verify_answer_citations(
+        claim,
+        [{"source_id": "S1", "content": evidence}],
+        claim_attributions=[
+            {
+                "claim": claim,
+                "evidence_spans": [{"source_id": "S1", "quote": evidence}],
+            }
+        ],
+        require_claim_spans=True,
+        semantic_scorer=_FixedSemanticScorer(NLIScore(float("nan"), 0.0, 0.0)),
+        semantic_required=True,
+    )
+
+    assert result.verified is False
+
+
+def test_quote_cannot_cross_two_independent_excerpts():
+    claim = "Alpha Beta."
+    result = verify_answer_citations(
+        claim,
+        [
+            {
+                "source_id": "S1",
+                "content": "Alpha",
+                "excerpts": [
+                    {"chunk_id": "c1", "content": "Alpha"},
+                    {"chunk_id": "c2", "content": "Beta."},
+                ],
+            }
+        ],
+        claim_attributions=[
+            {
+                "claim": claim,
+                "evidence_spans": [{"source_id": "S1", "quote": "Alpha Beta."}],
+            }
+        ],
+        require_claim_spans=True,
+    )
+
+    assert result.verified is False
+
+
+def test_span_metadata_identifies_the_real_excerpt_and_chunk():
+    claim = "The pressure is 12 bar."
+    result = verify_answer_citations(
+        claim,
+        [
+            {
+                "source_id": "S1",
+                "excerpts": [
+                    {"chunk_id": "c1", "content": "Unrelated."},
+                    {"chunk_id": "c2", "content": claim},
+                ],
+            }
+        ],
+        claim_attributions=[
+            {
+                "claim": claim,
+                "evidence_spans": [{"source_id": "S1", "quote": claim}],
+            }
+        ],
+        require_claim_spans=True,
+    )
+
+    assert result.verified is True
+    assert result.claim_support[0]["chunk_id"] == "c2"
+    assert result.claim_support[0]["excerpt_index"] == 1
+    assert result.claim_support[0]["answer_start"] == 0
+
+
+def test_two_spans_jointly_support_one_claim_and_both_sources_are_retained():
+    claim = "The pressure is 12 bar and the temperature is 40 C."
+    pressure = "The pressure is 12 bar."
+    temperature = "The temperature is 40 C."
+    result = verify_answer_citations(
+        claim,
+        [
+            {"source_id": "S1", "content": pressure},
+            {"source_id": "S2", "content": temperature},
+        ],
+        claim_attributions=[
+            {
+                "claim": claim,
+                "evidence_spans": [
+                    {"source_id": "S1", "quote": pressure},
+                    {"source_id": "S2", "quote": temperature},
+                ],
+            }
+        ],
+        require_claim_spans=True,
+        semantic_scorer=_FixedSemanticScorer(NLIScore(0.94, 0.04, 0.02)),
+        semantic_required=True,
+    )
+
+    assert result.verified is True
+    assert {item["source_id"] for item in result.citations} == {"S1", "S2"}
+    assert len(result.claim_support) == 2
+
+
+def test_semantic_required_is_enforced_for_legacy_attribution_style():
+    result = verify_answer_citations(
+        "The motor is active.",
+        [{"source_id": "S1", "content": "The motor is active."}],
+        semantic_scorer=_FixedSemanticScorer(NLIScore(0.02, 0.02, 0.96)),
+        semantic_required=True,
+    )
+
+    assert result.verified is False
+
+
+@pytest.mark.parametrize(
+    ("claim", "evidence"),
+    [
+        ("Revenue was 1,200 dollars.", "Revenue was 1200 dollars."),
+        ("Utilization was 50%.", "Utilization was 50 percent."),
+        ("The frequency is 50Hz.", "The frequency is 50 Hz."),
+    ],
+)
+def test_equivalent_number_and_measurement_formats_are_supported(claim, evidence):
+    result = verify_answer_citations(
+        claim,
+        [{"source_id": "S1", "content": evidence}],
+    )
+
+    assert result.verified is True
+
+
+def test_multiword_temperature_units_do_not_collapse_to_degrees():
+    claim = "The temperature is 12 degrees Celsius."
+    evidence = "The temperature is 12 degrees Fahrenheit."
+    result = verify_answer_citations(
+        claim,
+        [{"source_id": "S1", "content": evidence}],
+        claim_attributions=[
+            {
+                "claim": claim,
+                "evidence_spans": [{"source_id": "S1", "quote": evidence}],
+            }
+        ],
+        require_claim_spans=True,
+        semantic_scorer=_FixedSemanticScorer(NLIScore(0.99, 0.005, 0.005)),
+        semantic_required=True,
+    )
+
+    assert result.verified is False

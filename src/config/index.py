@@ -813,6 +813,12 @@ citation_nli_device = os.getenv("CITATION_NLI_DEVICE", "cpu").strip() or "cpu"
 citation_nli_local_files_only = os.getenv(
     "CITATION_NLI_LOCAL_FILES_ONLY", "true"
 ).lower() in {"1", "true", "yes"}
+citation_nli_max_length = min(
+    1024, max(64, int(os.getenv("CITATION_NLI_MAX_LENGTH", "512")))
+)
+citation_nli_batch_size = min(
+    64, max(1, int(os.getenv("CITATION_NLI_BATCH_SIZE", "16")))
+)
 citation_nli_entailment_threshold = min(
     1.0, max(0.0, float(os.getenv("CITATION_NLI_ENTAILMENT_THRESHOLD", "0.68")))
 )
@@ -1032,6 +1038,8 @@ appConfig = {
     "citation_nli_model": citation_nli_model,
     "citation_nli_device": citation_nli_device,
     "citation_nli_local_files_only": citation_nli_local_files_only,
+    "citation_nli_max_length": citation_nli_max_length,
+    "citation_nli_batch_size": citation_nli_batch_size,
     "citation_nli_entailment_threshold": citation_nli_entailment_threshold,
     "citation_nli_contradiction_threshold": citation_nli_contradiction_threshold,
     "citation_nli_margin": citation_nli_margin,

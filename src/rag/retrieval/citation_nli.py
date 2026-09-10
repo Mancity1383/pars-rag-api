@@ -42,11 +42,13 @@ class CitationNLIScorer:
         device: str = "cpu",
         local_files_only: bool = True,
         max_length: int = 512,
+        batch_size: int = 16,
     ) -> None:
         self.model_name = str(model_name).strip()
         self.device = str(device).strip() or "cpu"
         self.local_files_only = bool(local_files_only)
         self.max_length = max(64, min(1024, int(max_length)))
+        self.batch_size = max(1, min(64, int(batch_size)))
         self._tokenizer: Any | None = None
         self._model: Any | None = None
         self._torch: Any | None = None
@@ -57,7 +59,8 @@ class CitationNLIScorer:
 
     @staticmethod
     def _resolve_label_indices(model: Any) -> dict[str, int]:
-        raw_mapping = getattr(getattr(model, "config", None), "id2label", {}) or {}
+        config = getattr(model, "config", None)
+        raw_mapping = getattr(config, "id2label", {}) or {}
         resolved: dict[str, int] = {}
         for raw_index, raw_label in raw_mapping.items():
             label = str(raw_label).casefold()
@@ -70,11 +73,17 @@ class CitationNLIScorer:
                 resolved["neutral"] = index
         if len(resolved) == 3:
             return resolved
-
-        # The configured multilingual MiniLM NLI model publishes this order.
-        model_type = str(getattr(getattr(model, "config", None), "model_type", ""))
-        if model_type == "xlm-roberta" and len(raw_mapping) == 3:
-            return {"entailment": 0, "neutral": 1, "contradiction": 2}
+        raw_reverse = getattr(config, "label2id", {}) or {}
+        for raw_label, raw_index in raw_reverse.items():
+            label = str(raw_label).casefold()
+            if "entail" in label:
+                resolved["entailment"] = int(raw_index)
+            elif "contra" in label:
+                resolved["contradiction"] = int(raw_index)
+            elif "neutral" in label:
+                resolved["neutral"] = int(raw_index)
+        if len(resolved) == 3 and len(set(resolved.values())) == 3:
+            return resolved
         raise ValueError("NLI model does not expose recognizable entailment labels")
 
     def _ensure_loaded(self) -> bool:
@@ -141,49 +150,62 @@ class CitationNLIScorer:
         if tokenizer is None or model is None or torch is None or label_indices is None:
             return None
         try:
-            premises = [str(pair[0]) for pair in pairs]
-            hypotheses = [str(pair[1]) for pair in pairs]
-            encoded = tokenizer(
-                premises,
-                hypotheses,
-                padding=True,
-                truncation=True,
-                max_length=self.max_length,
-                return_tensors="pt",
-            )
-            encoded = {key: value.to(self.device) for key, value in encoded.items()}
+            results: list[NLIScore] = []
             with self._predict_lock, torch.inference_mode():
-                probabilities = torch.softmax(model(**encoded).logits, dim=-1).cpu()
-            return [
-                NLIScore(
-                    entailment=float(row[label_indices["entailment"]]),
-                    neutral=float(row[label_indices["neutral"]]),
-                    contradiction=float(row[label_indices["contradiction"]]),
-                )
-                for row in probabilities
-            ]
+                for start in range(0, len(pairs), self.batch_size):
+                    batch = pairs[start : start + self.batch_size]
+                    premises = [str(pair[0]) for pair in batch]
+                    hypotheses = [str(pair[1]) for pair in batch]
+                    encoded = tokenizer(
+                        premises,
+                        hypotheses,
+                        padding=True,
+                        truncation=True,
+                        max_length=self.max_length,
+                        return_tensors="pt",
+                    )
+                    encoded = {
+                        key: value.to(self.device) for key, value in encoded.items()
+                    }
+                    probabilities = torch.softmax(model(**encoded).logits, dim=-1).cpu()
+                    results.extend(
+                        NLIScore(
+                            entailment=float(row[label_indices["entailment"]]),
+                            neutral=float(row[label_indices["neutral"]]),
+                            contradiction=float(row[label_indices["contradiction"]]),
+                        )
+                        for row in probabilities
+                    )
+            return results
         except Exception as exc:
             logger.error("citation_nli_scoring_failed", error=str(exc))
             return None
 
 
-_default_scorer: CitationNLIScorer | None = None
+_default_scorers: dict[tuple[str, str, bool, int, int], CitationNLIScorer] = {}
 _default_scorer_lock = threading.Lock()
 
 
 def get_citation_nli_scorer(config: dict[str, Any]) -> CitationNLIScorer:
-    global _default_scorer
-    if _default_scorer is None:
-        with _default_scorer_lock:
-            if _default_scorer is None:
-                _default_scorer = CitationNLIScorer(
-                    model_name=str(config.get("citation_nli_model") or ""),
-                    device=str(config.get("citation_nli_device") or "cpu"),
-                    local_files_only=bool(
-                        config.get("citation_nli_local_files_only", True)
-                    ),
-                )
-    return _default_scorer
+    key = (
+        str(config.get("citation_nli_model") or ""),
+        str(config.get("citation_nli_device") or "cpu"),
+        bool(config.get("citation_nli_local_files_only", True)),
+        int(config.get("citation_nli_max_length", 512)),
+        int(config.get("citation_nli_batch_size", 16)),
+    )
+    with _default_scorer_lock:
+        scorer = _default_scorers.get(key)
+        if scorer is None:
+            scorer = CitationNLIScorer(
+                model_name=key[0],
+                device=key[1],
+                local_files_only=key[2],
+                max_length=key[3],
+                batch_size=key[4],
+            )
+            _default_scorers[key] = scorer
+    return scorer
 
 
 __all__ = [
